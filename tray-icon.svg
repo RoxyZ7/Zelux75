@@ -1,9 +1,248 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
-  <!-- Tray version of the Lumen75 logo: the keycap top in the light colour with "75" in
-       black, so it reads at 16-24 px on both light and dark taskbars. -->
-  <rect x="48" y="48" width="928" height="928" rx="200" fill="#ffb020"/>
-  <g fill="#0f1115" transform="translate(-150 0)">
-    <path d="M360 232 h290 v112 l-154 448 h-136 l150 -440 h-150 z"/>
-    <path d="M684 232 h280 v116 h-160 v74 h52 a185 185 0 0 1 0 370 h-172 v-116 h160 a69 69 0 0 0 0 -138 h-160 z"/>
+  <defs>
+    <!-- Primary requested gradient: #FF0033 -> #7A0018 -> #0A0A0A -->
+    <linearGradient id="zeluxMainGrad" x1="15%" y1="10%" x2="85%" y2="90%">
+      <stop offset="0%" stop-color="#FF0033"/>
+      <stop offset="52%" stop-color="#7A0018"/>
+      <stop offset="100%" stop-color="#0A0A0A"/>
+    </linearGradient>
+
+    <!-- Vertical / Rim gradient for outer frame & highlights -->
+    <linearGradient id="rimGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FF0033"/>
+      <stop offset="55%" stop-color="#7A0018"/>
+      <stop offset="100%" stop-color="#0A0A0A"/>
+    </linearGradient>
+
+    <!-- Specular top edge highlight -->
+    <linearGradient id="topSpecGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FF0033" stop-opacity="0.2"/>
+      <stop offset="50%" stop-color="#FF5C7C" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#7A0018" stop-opacity="0.2"/>
+    </linearGradient>
+
+    <!-- Metallic dark inner bezel gradient -->
+    <linearGradient id="darkBezelGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#1E1E24"/>
+      <stop offset="50%" stop-color="#111115"/>
+      <stop offset="100%" stop-color="#0A0A0A"/>
+    </linearGradient>
+
+    <!-- Z bevel highlight gradient -->
+    <linearGradient id="zBevelLight" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FF6685" stop-opacity="0.65"/>
+      <stop offset="45%" stop-color="#FF0033" stop-opacity="0.25"/>
+      <stop offset="100%" stop-color="#0A0A0A" stop-opacity="0"/>
+    </linearGradient>
+
+    <!-- 75 badge numeral gradient -->
+    <linearGradient id="num75Grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FF4D70"/>
+      <stop offset="48%" stop-color="#FF0033"/>
+      <stop offset="100%" stop-color="#7A0018"/>
+    </linearGradient>
+
+    <!-- Ambient center radial glow -->
+    <radialGradient id="centerGlow" cx="50%" cy="48%" r="48%">
+      <stop offset="0%" stop-color="#FF0033" stop-opacity="0.28"/>
+      <stop offset="55%" stop-color="#7A0018" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#0A0A0A" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Carbon-fiber / cyber micro-slat pattern -->
+    <pattern id="cyberSlats" width="20" height="20" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="20" height="20" fill="none"/>
+      <line x1="0" y1="0" x2="0" y2="20" stroke="#18181D" stroke-width="6"/>
+      <line x1="10" y1="0" x2="10" y2="20" stroke="#060608" stroke-width="4"/>
+    </pattern>
+
+    <!-- Neon crimson glow filter -->
+    <filter id="crimsonGlow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="12" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+
+    <!-- Deep drop shadow for 3D Z -->
+    <filter id="zShadow" x="-20%" y="-20%" width="145%" height="145%">
+      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#000000" flood-opacity="0.85"/>
+      <feDropShadow dx="0" dy="0" stdDeviation="14" flood-color="#FF0033" flood-opacity="0.38"/>
+    </filter>
+
+    <!-- Clip path for inner plate -->
+    <clipPath id="innerPlateClip">
+      <rect x="136" y="136" width="752" height="752" rx="142"/>
+    </clipPath>
+  </defs>
+
+  <!-- 1. Base Squircle Container (#0A0A0A) -->
+  <rect x="32" y="32" width="960" height="960" rx="216" fill="#0A0A0A"/>
+
+  <!-- 2. Outer Crimson-to-Void Gradient Rim -->
+  <rect x="44" y="44" width="936" height="936" rx="204" fill="none" stroke="url(#rimGrad)" stroke-width="18"/>
+  <rect x="64" y="64" width="896" height="896" rx="188" fill="none" stroke="#FF0033" stroke-opacity="0.28" stroke-width="3"/>
+
+  <!-- Top & Bottom Specular Rim Accents -->
+  <line x1="260" y1="44" x2="764" y2="44" stroke="url(#topSpecGrad)" stroke-width="6" stroke-linecap="round"/>
+  <line x1="300" y1="980" x2="724" y2="980" stroke="#FF0033" stroke-opacity="0.45" stroke-width="5" stroke-linecap="round"/>
+
+  <!-- 3. Mechanical Cyber Bezel Ring -->
+  <rect x="92" y="92" width="840" height="840" rx="168" fill="url(#darkBezelGrad)" stroke="#24242C" stroke-width="4"/>
+
+  <!-- Cyber Tech Vent Notches (Top, Bottom, Left, Right) -->
+  <g fill="#FF0033" opacity="0.72">
+    <!-- Top vents -->
+    <polygon points="315,72 332,72 322,88 305,88"/>
+    <polygon points="342,72 359,72 349,88 332,88"/>
+    <polygon points="369,72 386,72 376,88 359,88"/>
+    <polygon points="638,72 655,72 665,88 648,88"/>
+    <polygon points="665,72 682,72 692,88 675,88"/>
+    <polygon points="692,72 709,72 719,88 702,88"/>
+    <!-- Bottom vents -->
+    <polygon points="315,952 332,952 322,936 305,936"/>
+    <polygon points="342,952 359,952 349,936 332,936"/>
+    <polygon points="369,952 386,952 376,936 359,936"/>
+    <polygon points="638,952 655,952 665,936 648,936"/>
+    <polygon points="665,952 682,952 692,936 675,936"/>
+    <polygon points="692,952 709,952 719,936 702,936"/>
+  </g>
+
+  <!-- 4. Inner Recessed Carbon Plate -->
+  <g clip-path="url(#innerPlateClip)">
+    <rect x="136" y="136" width="752" height="752" fill="#0B0B0E"/>
+    <rect x="136" y="136" width="752" height="752" fill="url(#cyberSlats)" opacity="0.85"/>
+    <rect x="136" y="136" width="752" height="752" fill="url(#centerGlow)"/>
+  </g>
+  <rect x="136" y="136" width="752" height="752" rx="142" fill="none" stroke="url(#rimGrad)" stroke-opacity="0.45" stroke-width="4"/>
+
+  <!-- 5. Centerpiece Geometric Cyber "Z" -->
+  <g filter="url(#zShadow)">
+    <!-- Outer extruded base -->
+    <path d="M 278 258
+             L 726 258
+             L 726 354
+             L 474 614
+             L 622 614
+             L 622 584
+             L 726 604
+             L 726 734
+             L 274 734
+             L 274 638
+             L 526 378
+             L 378 378
+             L 378 408
+             L 274 388 Z"
+          fill="#0A0A0A" stroke="url(#rimGrad)" stroke-width="10" stroke-linejoin="miter"/>
+
+    <!-- Main Gradient Z Face (#FF0033 -> #7A0018 -> #0A0A0A) -->
+    <path d="M 290 270
+             L 712 270
+             L 712 348
+             L 452 618
+             L 452 626
+             L 634 626
+             L 634 598
+             L 714 614
+             L 714 722
+             L 286 722
+             L 286 644
+             L 548 374
+             L 548 366
+             L 366 366
+             L 366 394
+             L 290 378 Z"
+          fill="url(#zeluxMainGrad)"/>
+
+    <!-- 3D Top & Left Specular Bevel Facets -->
+    <path d="M 290 270 L 712 270 L 672 308 L 328 308 L 328 368 L 290 378 Z"
+          fill="url(#zBevelLight)"/>
+    <path d="M 712 270 L 712 348 L 452 618 L 418 618 L 672 308 Z"
+          fill="#FF0033" fill-opacity="0.22"/>
+
+    <!-- Inner Precision Neon Outline -->
+    <path d="M 290 270
+             L 712 270
+             L 712 348
+             L 452 618
+             L 452 626
+             L 634 626
+             L 634 598
+             L 714 614
+             L 714 722
+             L 286 722
+             L 286 644
+             L 548 374
+             L 548 366
+             L 366 366
+             L 366 394
+             L 290 378 Z"
+          fill="none" stroke="#FF335C" stroke-opacity="0.78" stroke-width="3"/>
+  </g>
+
+  <!-- 6. Bottom-Right "75" Chamfered Tech Badge -->
+  <g>
+    <!-- Badge Backing Plate (tucked cleanly in bottom-right corner) -->
+    <path d="M 672 748
+             L 868 748
+             L 868 812
+             C 868 852 842 876 802 876
+             L 632 876
+             L 632 788 Z"
+          fill="#0A0A0A" stroke="url(#rimGrad)" stroke-width="5"/>
+
+    <!-- Subtle inner accent line on badge -->
+    <line x1="678" y1="758" x2="854" y2="758" stroke="#FF0033" stroke-opacity="0.55" stroke-width="2.5"/>
+
+    <!-- Geometric Vector "7" -->
+    <path d="M 672 778
+             L 744 778
+             L 744 795
+             L 710 858
+             L 687 858
+             L 720 797
+             L 672 797 Z"
+          fill="url(#num75Grad)" filter="url(#crimsonGlow)"/>
+    <path d="M 672 778
+             L 744 778
+             L 744 795
+             L 710 858
+             L 687 858
+             L 720 797
+             L 672 797 Z"
+          fill="url(#num75Grad)"/>
+
+    <!-- Geometric Vector "5" -->
+    <path d="M 762 778
+             L 828 778
+             L 828 796
+             L 783 796
+             L 783 809
+             L 806 809
+             C 823 809 833 819 833 833
+             C 833 848 822 858 804 858
+             L 760 858
+             L 760 840
+             L 801 840
+             C 808 840 812 837 812 833
+             C 812 829 808 826 801 826
+             L 762 826 Z"
+          fill="url(#num75Grad)" filter="url(#crimsonGlow)"/>
+    <path d="M 762 778
+             L 828 778
+             L 828 796
+             L 783 796
+             L 783 809
+             L 806 809
+             C 823 809 833 819 833 833
+             C 833 848 822 858 804 858
+             L 760 858
+             L 760 840
+             L 801 840
+             C 808 840 812 837 812 833
+             C 812 829 808 826 801 826
+             L 762 826 Z"
+          fill="url(#num75Grad)"/>
   </g>
 </svg>
