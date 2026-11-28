@@ -255,10 +255,16 @@ impl Channel for WinChannel {
                 ResetEvent(self.rd_ev);
                 *self.rd_ov = zeroed();
                 self.rd_ov.hEvent = self.rd_ev;
-                if ReadFile(self.h, self.rd_buf.as_mut_ptr(), self.in_len as u32, std::ptr::null_mut(), &mut *self.rd_ov) == 0
-                    && GetLastError() != ERROR_IO_PENDING
-                {
-                    return Err(Self::last_error("Reading from the keyboard failed"));
+                if ReadFile(self.h, self.rd_buf.as_mut_ptr(), self.in_len as u32, std::ptr::null_mut(), &mut *self.rd_ov) == 0 {
+                    let error = GetLastError();
+                    if error == ERROR_OPERATION_ABORTED {
+                        // A worker-thread switch can cancel a pending overlapped HID read.
+                        // This is not a disconnect; issue a fresh read on the next call.
+                        return Ok(None);
+                    }
+                    if error != ERROR_IO_PENDING {
+                        return Err(DeviceError(format!("Reading from the keyboard failed (Windows error {error})")));
+                    }
                 }
                 self.pending = true;
             }

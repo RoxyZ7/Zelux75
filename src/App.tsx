@@ -290,7 +290,7 @@ export default function App() {
             <Button
               key={p.id}
               variant={page === p.id ? "secondary" : "ghost"}
-              className="justify-start"
+              className="min-w-0 justify-start overflow-hidden"
               disabled={off(p.id)}
               title={
                 s75Mode && off(p.id)
@@ -303,7 +303,7 @@ export default function App() {
               }
               onClick={() => setPage(p.id)}
             >
-              <p.icon /> {p.label} · {p.thai}
+              <p.icon /> <span className="min-w-0 truncate">{p.label} · {p.thai}</span>
             </Button>
           ))}
         </nav>

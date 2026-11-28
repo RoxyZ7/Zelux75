@@ -1,6 +1,6 @@
 [package]
 name = "zelux75"
-version = "0.1.0"
+version = "0.1.1"
 description = "AULA F75 lighting studio, keymap, macros and settings (unofficial)"
 authors = ["RoxyZ7", "whiskey00"]
 license = "MIT"

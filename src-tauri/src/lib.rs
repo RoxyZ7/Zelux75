@@ -371,7 +371,9 @@ async fn set_effect(state: tauri::State<'_, AppState>, change: EffectChange) -> 
             return derr("The per-key effect isn't available over the USB cable yet.");
         }
         let mut led = kb.get_led()?;
-        let mut palette = kb.get_palette()?;
+        // Changing the selected effect/slot does not need the palette table. Reading it
+        // adds a full wireless reply round trip and can stall the click on Bluetooth.
+        let mut palette = if change.rgb.is_some() { Some(kb.get_palette()?) } else { None };
         led.set_effect(e.hw);
         if e.hw <= p::LED_SLOTS {
             let mut s = led.slot(e.hw)?;
@@ -391,14 +393,21 @@ async fn set_effect(state: tauri::State<'_, AppState>, change: EffectChange) -> 
                 if s.color >= p::PALETTE_COLORS {
                     s.color = 0; // "multi": take over the first colour
                 }
-                p::set_palette_color(&mut palette, e.hw, s.color, rgb)?;
-                kb.set_palette(&palette)?;
+                let colors = palette.as_mut().expect("palette loaded for RGB change");
+                p::set_palette_color(colors, e.hw, s.color, rgb)?;
+                kb.set_palette(colors)?;
             }
             led.set_slot(e.hw, s)?;
         }
         kb.set_led(&led)?;
-        let mut snap = Snapshot::default();
-        lighting(&mut snap, &led, &palette);
+        let mut snap = Snapshot {
+            active_effect: Some(led.effect()),
+            device: Some(device_settings(&led)),
+            ..Default::default()
+        };
+        if let Some(colors) = palette.as_deref() {
+            snap.effects = Some(effects_view(&led, colors));
+        }
         Ok(snap)
     })
     .await
