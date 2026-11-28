@@ -9,6 +9,6 @@
     "core:default",
     "dialog:allow-open",
     "updater:default",
-    "process:allow-relaunch"
+    "process:allow-restart"
   ]
 }
