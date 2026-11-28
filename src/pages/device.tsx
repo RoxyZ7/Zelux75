@@ -12,6 +12,7 @@ import { useEffect, useState } from "react";
 import { api, AppSettings, Board, Catalog, ColorCalibration } from "@/lib/api";
 import type { Run } from "@/lib/run";
 import { friendly } from "@/lib/errors";
+import { Language, tr } from "@/lib/locale";
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const SIDE_HELP = ["Off", "Fills top to bottom", "Breathing", "Always on"];
@@ -28,8 +29,10 @@ export function DevicePage(props: {
   run: Run;
   setBusy: (b: boolean) => void;
   reload: () => Promise<void>;
+  language: Language;
+  onLanguageChange: (language: Language) => void;
 }) {
-  const { board, catalog, busy, run, setBusy, reload } = props;
+  const { board, catalog, busy, run, setBusy, reload, language, onLanguageChange } = props;
   const d = board.device;
 
   const pickFolder = async (title: string) => {
@@ -70,11 +73,11 @@ export function DevicePage(props: {
     <div className="grid gap-4 lg:grid-cols-2">
       <Card>
         <CardHeader>
-          <CardTitle>Settings</CardTitle>
-          <CardDescription>Stored on the keyboard.</CardDescription>
+          <CardTitle>{tr("Settings", language)}</CardTitle>
+          <CardDescription>{tr("Stored on the keyboard.", language)}</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-5">
-          <Setting label="Side light" help={SIDE_HELP[d.side_mode]}>
+          <Setting label={tr("Side light", language)} help={tr(SIDE_HELP[d.side_mode], language)}>
             <ToggleGroup
               type="single"
               variant="outline"
@@ -90,7 +93,7 @@ export function DevicePage(props: {
             </ToggleGroup>
           </Setting>
           <Separator />
-          <Setting label="Knob" help={KNOB_HELP[d.knob_mode]}>
+          <Setting label={tr("Knob", language)} help={tr(KNOB_HELP[d.knob_mode], language)}>
             <ToggleGroup
               type="single"
               variant="outline"
@@ -106,7 +109,7 @@ export function DevicePage(props: {
             </ToggleGroup>
           </Setting>
           <Separator />
-          <Setting label="OS mode" help="Same as Fn+W / Fn+Q / Fn+E">
+          <Setting label={tr("OS mode", language)} help={tr("Same as Fn+W / Fn+Q / Fn+E", language)}>
             <ToggleGroup
               type="single"
               variant="outline"
@@ -122,7 +125,7 @@ export function DevicePage(props: {
             </ToggleGroup>
           </Setting>
           <Separator />
-          <Setting label="Lock Windows key" help="Same as Fn+Win">
+          <Setting label={tr("Lock Windows key", language)} help={tr("Lock Windows key", language)}>
             <Switch
               checked={d.win_lock}
               disabled={busy}
@@ -130,7 +133,7 @@ export function DevicePage(props: {
             />
           </Setting>
           <Separator />
-          <Setting label="Sleep after" help="2.4G and Bluetooth only">
+          <Setting label={tr("Sleep after", language)} help={tr("2.4G and Bluetooth only", language)}>
             <Select
               value={String(d.sleep)}
               disabled={busy}
@@ -154,22 +157,22 @@ export function DevicePage(props: {
       </Card>
 
       <div className="grid content-start gap-4">
-      <AppCard />
-      <CalibrationCard />
+      <AppCard language={language} onLanguageChange={onLanguageChange} />
+      <CalibrationCard language={language} />
       <Card className="self-start">
         <CardHeader>
-          <CardTitle>Backup</CardTitle>
+          <CardTitle>{tr("Backup", language)}</CardTitle>
           <CardDescription>
-            Keymaps (all four layers), lighting, colour palettes and per-key colours, as hex files. Same format as{" "}
+            {language === "th" ? "สำรองผังคีย์ทั้ง 4 เลเยอร์ แสงไฟ ชุดสี และสีรายปุ่มเป็นไฟล์ hex รูปแบบเดียวกับ " : "Keymaps (all four layers), lighting, colour palettes and per-key colours, as hex files. Same format as "}{" "}
             <code>aula backup</code>, so backups work with both tools.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-wrap gap-2">
           <Button variant="secondary" disabled={busy} onClick={backup}>
-            <Download /> Back up…
+            <Download /> {tr("Back up…", language)}
           </Button>
           <Button variant="outline" disabled={busy} onClick={restore}>
-            <Upload /> Restore…
+            <Upload /> {tr("Restore…", language)}
           </Button>
         </CardContent>
       </Card>
@@ -178,7 +181,7 @@ export function DevicePage(props: {
   );
 }
 
-function CalibrationCard() {
+function CalibrationCard({ language }: { language: Language }) {
   const [value, setValue] = useState<ColorCalibration>({ red: 100, green: 100, blue: 100 });
   useEffect(() => { api.calibrationGet().then(setValue).catch(() => {}); }, []);
   const update = async (key: keyof ColorCalibration, next: number) => {
@@ -194,14 +197,14 @@ function CalibrationCard() {
   };
   const testWhite = async () => { try { await api.calibrationTest(); toast.success("White test sent to the keyboard"); } catch (e) { toast.error("Test failed", { description: friendly(e) }); } };
   return <Card>
-    <CardHeader><CardTitle>Color calibration</CardTitle><CardDescription>Adjust each LED channel to compensate for switch and keycap color. Applies to streamed lighting.</CardDescription></CardHeader>
+    <CardHeader><CardTitle>{tr("Color calibration", language)}</CardTitle><CardDescription>{tr("Adjust each LED channel to compensate for switch and keycap color. Applies to streamed lighting.", language)}</CardDescription></CardHeader>
     <CardContent className="grid gap-4">
       {(["red", "green", "blue"] as const).map((channel) => <Setting key={channel} label={`${cap(channel)} · ${value[channel]}%`}>
         <input aria-label={`${channel} calibration`} className="w-44 accent-primary" type="range" min="0" max="100" value={value[channel]} onChange={(e) => update(channel, Number(e.target.value))} />
       </Setting>)}
-      <div className="flex items-center justify-between rounded-md border p-3"><span>Test white</span><span className="size-8 rounded-full border shadow-[0_0_20px_white]" style={{backgroundColor:`rgb(${Math.round(value.red*2.55)},${Math.round(value.green*2.55)},${Math.round(value.blue*2.55)})`}} /></div>
-      <Button variant="secondary" className="w-fit" onClick={testWhite}>Send white test to keyboard</Button>
-      <Button variant="outline" className="w-fit" onClick={reset}><RotateCcw /> Reset 100%</Button>
+      <div className="flex items-center justify-between rounded-md border p-3"><span>{tr("Test white", language)}</span><span className="size-8 rounded-full border shadow-[0_0_20px_white]" style={{backgroundColor:`rgb(${Math.round(value.red*2.55)},${Math.round(value.green*2.55)},${Math.round(value.blue*2.55)})`}} /></div>
+      <Button variant="secondary" className="w-fit" onClick={testWhite}>{tr("Send white test to keyboard", language)}</Button>
+      <Button variant="outline" className="w-fit" onClick={reset}><RotateCcw /> {tr("Reset 100%", language)}</Button>
     </CardContent>
   </Card>;
 }
@@ -209,7 +212,7 @@ function CalibrationCard() {
 const IDLE_CHOICES = [0, 1, 2, 5, 10, 15, 30, 60];
 
 /** App behaviour: start with Windows, keep running in the tray, pause animations when idle. */
-function AppCard() {
+function AppCard({ language, onLanguageChange }: { language: Language; onLanguageChange: (language: Language) => void }) {
   const [s, setS] = useState<AppSettings | null>(null);
   useEffect(() => {
     api.appSettingsGet().then(setS).catch(() => {});
@@ -225,19 +228,29 @@ function AppCard() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>App</CardTitle>
-        <CardDescription>Animations and audio lighting run while Zelux75 does.</CardDescription>
+        <CardTitle>{tr("App", language)}</CardTitle>
+        <CardDescription>{tr("Animations and audio lighting run while Zelux75 does.", language)}</CardDescription>
       </CardHeader>
       <CardContent className="grid gap-5">
-        <Setting label="Start with Windows" help="Starts hidden in the tray and resumes your animation">
+        <Setting label={tr("Language", language)} help={tr("Choose the interface language.", language)}>
+          <Select value={language} onValueChange={(v) => onLanguageChange(v as Language)}>
+            <SelectTrigger className="w-32"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="th">ไทย</SelectItem>
+              <SelectItem value="en">English</SelectItem>
+            </SelectContent>
+          </Select>
+        </Setting>
+        <Separator />
+        <Setting label={tr("Start with Windows", language)} help={tr("Starts hidden in the tray and resumes your animation", language)}>
           <Switch checked={s.start_with_windows} onCheckedChange={(v) => change({ start_with_windows: v })} />
         </Setting>
         <Separator />
-        <Setting label="Keep running in the tray" help="Closing the window doesn't quit">
+        <Setting label={tr("Keep running in the tray", language)} help={tr("Closing the window doesn't quit", language)}>
           <Switch checked={s.close_to_tray} onCheckedChange={(v) => change({ close_to_tray: v })} />
         </Setting>
         <Separator />
-        <Setting label="Pause animations when idle" help="Lets the keyboard sleep; a key press resumes">
+        <Setting label={tr("Pause animations when idle", language)} help={tr("Lets the keyboard sleep; a key press resumes", language)}>
           <Select value={String(s.idle_pause_minutes)} onValueChange={(v) => change({ idle_pause_minutes: +v })}>
             <SelectTrigger className="w-32">
               <SelectValue />

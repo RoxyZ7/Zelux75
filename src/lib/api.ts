@@ -192,6 +192,7 @@ export interface ImageInfo {
   name: string;
   frames: number;
   seconds: number;
+  colors: Rgb[];
 }
 
 export interface AnimState {
@@ -285,12 +286,12 @@ export interface LeagueState {
 }
 
 export interface Presets {
-  animations: { name: string; settings: AnimSettings }[];
+  animations: { name: string; settings: AnimSettings; swatch: Rgb[] }[];
   perkey: { name: string; colors: Rgb[] }[];
   audio: { name: string; settings: AudioSettings }[];
   league: { name: string; setup: LeagueSetup }[];
   /** Ready-made animations that come with the app. */
-  animations_ready: { name: string; settings: AnimSettings }[];
+  animations_ready: { name: string; settings: AnimSettings; swatch: Rgb[] }[];
   /** Ready-made League setups that come with the app. */
   league_ready: { name: string; setup: LeagueSetup }[];
 }
@@ -451,7 +452,7 @@ export const api = {
   discordSet: (change: DiscordChange) => invoke<DiscordState>("discord_set", { ...change }),
   discordReconnect: (signOut: boolean) => invoke<DiscordState>("discord_reconnect", { signOut }),
   presetsGet: () => invoke<Presets>("presets_get"),
-  animPresetSave: (name: string, settings: AnimSettings) => invoke<Presets>("anim_preset_save", { name, settings }),
+  animPresetSave: (name: string, settings: AnimSettings, swatch: Rgb[]) => invoke<Presets>("anim_preset_save", { name, settings, swatch }),
   perkeyPresetSave: (name: string, colors: Rgb[]) => invoke<Presets>("perkey_preset_save", { name, colors }),
   audioPresetSave: (name: string, settings: AudioSettings) => invoke<Presets>("audio_preset_save", { name, settings }),
   presetDelete: (kind: "animation" | "perkey" | "audio" | "league", name: string) => invoke<Presets>("preset_delete", { kind, name }),

@@ -58,6 +58,7 @@ export function AnimationsPage({ catalog }: { catalog: Catalog }) {
   const [ready, setReady] = useState<Presets["animations_ready"]>([]);
   const [importing, setImporting] = useState(false);
   const [info, setInfo] = useState<ImageInfo | null>(null);
+  const [imageColors, setImageColors] = useState<Rgb[]>([]);
   // every kind drawn with your settings, for the cards and (while off) the big keyboard
   const [previews, setPreviews] = useState<[number, Rgb][][]>([]);
   const latest = useRef<AnimSettings | null>(null);
@@ -86,6 +87,16 @@ export function AnimationsPage({ catalog }: { catalog: Catalog }) {
       .then((p) => {
         setMine(p.animations);
         setReady(p.animations_ready);
+        const oldImagePresets = p.animations.filter((preset) => preset.settings.kind === "image" && preset.settings.image && !preset.swatch?.length);
+        Promise.all(oldImagePresets.map(async (preset) => {
+          try {
+            const image = await api.animImageImport(preset.settings.image!);
+            const saved = await api.animPresetSave(preset.name, preset.settings, image.colors);
+            return saved.animations.find((item) => item.name === preset.name) ?? { ...preset, swatch: image.colors };
+          } catch { return preset; }
+        })).then((upgraded) => {
+          if (upgraded.length) setMine((current) => current.map((preset) => upgraded.find((next) => next.name === preset.name) ?? preset));
+        });
       })
       .catch(() => {});
     const offs = [
@@ -98,6 +109,12 @@ export function AnimationsPage({ catalog }: { catalog: Catalog }) {
     ];
     return () => offs.forEach((p) => p.then((off) => off()));
   }, []);
+
+  useEffect(() => {
+    const settings = state?.settings;
+    if (settings?.kind !== "image" || !settings.image || info?.path === settings.image) return;
+    api.animImageImport(settings.image).then((image) => { setInfo(image); setImageColors(image.colors); }).catch(() => {});
+  }, [state?.settings.kind, state?.settings.image, info?.path]);
 
   if (!state) return null;
   const s = state.settings;
@@ -133,6 +150,7 @@ export function AnimationsPage({ catalog }: { catalog: Catalog }) {
     try {
       const i = await api.animImageImport(path);
       setInfo(i);
+      setImageColors(i.colors);
       set({ kind: "image", image: i.path });
     } catch (e) {
       toast.error("Can't use that picture", { description: friendly(e) });
@@ -292,7 +310,7 @@ export function AnimationsPage({ catalog }: { catalog: Catalog }) {
               {ready.map((p) => (
                 <Button key={p.name} size="sm" variant="outline" className="gap-2" onClick={() => set({ ...p.settings, image: s.image, fit: s.fit, frames: s.frames })}>
                   <span className="flex">
-                    {p.settings.colors.slice(0, 3).map((c, i) => (
+                    {p.swatch.slice(0, 3).map((c, i) => (
                       <span key={i} className="-ml-1 size-3 rounded-full border border-black/40 first:ml-0" style={{ background: toHex(c) }} />
                     ))}
                   </span>
@@ -303,14 +321,17 @@ export function AnimationsPage({ catalog }: { catalog: Catalog }) {
             <PresetBar
               title="My presets"
               saves="this animation: its type, colours or picture, speed, brightness and direction"
-              items={mine.map((p) => ({ name: p.name, swatch: p.settings.colors.map(toHex) }))}
+              items={mine.map((p) => ({ name: p.name, swatch: (p.swatch?.length ? p.swatch : p.settings.colors).map(toHex) }))}
               onLoad={(name) => {
                 const p = mine.find((x) => x.name === name);
-                if (p) set(p.settings);
+                if (p) {
+                  setImageColors(p.swatch ?? []);
+                  set(p.settings);
+                }
               }}
               onSave={async (name) => {
                 try {
-                  setMine((await api.animPresetSave(name, s)).animations);
+                  setMine((await api.animPresetSave(name, s, isImage ? (imageColors.length ? imageColors : s.colors) : s.colors)).animations);
                   toast.success(`Saved “${name.trim()}”`);
                   return true;
                 } catch (e) {

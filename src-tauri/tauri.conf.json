@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Zelux75",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "identifier": "com.zelux75.app",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -17,6 +17,7 @@
         "height": 820,
         "minWidth": 900,
         "minHeight": 640,
+        "decorations": false,
         "visible": false,
         "transparent": true,
         "label": "main"
@@ -28,6 +29,7 @@
   },
   "bundle": {
     "active": true,
+    "createUpdaterArtifacts": true,
     "targets": ["nsis", "msi"],
     "copyright": "Copyright (c) 2026 RoxyZ7 and contributors. MIT License.",
     "resources": {
@@ -55,6 +57,17 @@
         "bannerPath": "icons/wix-banner.bmp",
         "dialogImagePath": "icons/wix-dialog.bmp",
         "language": "en-US"
+      }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDA4NzlCOTVCNDVDNkQ3NjcKUldSbjE4WkZXN2w1Q0RmbU5YNCtaL1ZMNGRXV3puVk51T3VaZUdybERIZkpzTDViN2xUSE5XTkQK",
+      "endpoints": [
+        "https://github.com/RoxyZ7/Zelux75/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
       }
     }
   }

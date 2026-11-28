@@ -47,6 +47,34 @@ impl Clip {
         self.total
     }
 
+    /// A small duration weighted palette of the actual sampled GIF frames.
+    pub fn palette(&self, limit: usize) -> Vec<Rgb> {
+        use std::collections::HashMap;
+        let mut bins: HashMap<[u8; 3], (u64, [u64; 3])> = HashMap::new();
+        for (seconds, keys) in &self.frames {
+            let weight = ((*seconds * 1000.0).round() as u64).max(1);
+            for (_, rgb) in keys {
+                if rgb.iter().copied().max().unwrap_or(0) < 18 { continue; }
+                let bin = rgb.map(|v| v >> 3);
+                let entry = bins.entry(bin).or_insert((0, [0; 3]));
+                entry.0 += weight;
+                for i in 0..3 { entry.1[i] += rgb[i] as u64 * weight; }
+            }
+        }
+        let mut bins: Vec<_> = bins.into_values().collect();
+        bins.sort_by_key(|(weight, _)| std::cmp::Reverse(*weight));
+        let mut colors: Vec<Rgb> = Vec::new();
+        for (weight, sum) in bins {
+            if weight == 0 { continue; }
+            let color = sum.map(|v| (v / weight).min(255) as u8);
+            if colors.iter().all(|c| c.iter().zip(color).map(|(a,b)| (*a as i32-b as i32).pow(2)).sum::<i32>() >= 400) {
+                colors.push(color);
+                if colors.len() >= limit { break; }
+            }
+        }
+        colors
+    }
+
     /// The key colours at `t` seconds, looping.
     pub fn at(&self, t: f32) -> &[(u8, Rgb)] {
         let mut left = t.rem_euclid(self.total);

@@ -1,6 +1,6 @@
 [package]
 name = "zelux75"
-version = "0.1.1"
+version = "0.1.2"
 description = "AULA F75 lighting studio, keymap, macros and settings (unofficial)"
 authors = ["RoxyZ7", "whiskey00"]
 license = "MIT"
@@ -29,6 +29,8 @@ rustfft = "6"
 image = { version = "0.25", default-features = false, features = ["gif", "png", "jpeg", "webp"] }
 tauri-plugin-autostart = "2"
 tauri-plugin-single-instance = "2"
+tauri-plugin-updater = "2"
+tauri-plugin-process = "2"
 ureq = { version = "2", default-features = false, features = ["tls"] }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
 rustls-pemfile = "2"

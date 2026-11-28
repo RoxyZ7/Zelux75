@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { listen } from "@tauri-apps/api/event";
-import { AudioLines, BatteryFull, Gamepad2, Headphones, Monitor, Sparkles, BatteryLow, BatteryMedium, Grid3x3, Keyboard as KeyboardIcon, Loader2, RefreshCw, Settings2, SquareFunction, Square, Sun, TriangleAlert, Layers3, Code2, AppWindow } from "lucide-react";
+import { AudioLines, BatteryFull, Gamepad2, Headphones, Monitor, Sparkles, BatteryLow, BatteryMedium, Grid3x3, Keyboard as KeyboardIcon, Loader2, RefreshCw, Settings2, SquareFunction, Square, Sun, TriangleAlert, Layers3, Code2, AppWindow, Minus, X, Languages, Download } from "lucide-react";
+import { getCurrentWindow } from "@tauri-apps/api/window";
+import { check, type Update } from "@tauri-apps/plugin-updater";
+import { relaunch } from "@tauri-apps/plugin-process";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -29,6 +32,7 @@ import { StudioPage } from "@/pages/studio";
 import { ScriptsPage } from "@/pages/scripts";
 import { AppProfilesPage } from "@/pages/app-profiles";
 import { friendly } from "@/lib/errors";
+import { Language, savedLanguage, tr } from "@/lib/locale";
 
 type Page = "lighting" | "perkey" | "animations" | "studio" | "scripts" | "apps" | "audio" | "games" | "discord" | "keys" | "macros" | "screen" | "device";
 
@@ -97,6 +101,44 @@ export default function App() {
   const [board, setBoard] = useState<Board | null>(null);
   const [status, setStatus] = useState<Status | null>(null);
   const [page, setPage] = useState<Page>("lighting");
+  const [language, setLanguage] = useState<Language>(savedLanguage);
+  const [availableUpdate, setAvailableUpdate] = useState<Update | null>(null);
+  const [updateProgress, setUpdateProgress] = useState<number | null>(null);
+  const [installingUpdate, setInstallingUpdate] = useState(false);
+  useEffect(() => { document.documentElement.lang = language; }, [language]);
+  const checkUpdates = async () => {
+    try {
+      const found = await check({ timeout: 15_000 });
+      setAvailableUpdate(found);
+      if (!found) toast.success(language === "th" ? "ใช้เวอร์ชันล่าสุดอยู่แล้ว" : "You're up to date");
+      return found;
+    } catch (e) {
+      toast.error(language === "th" ? "ตรวจสอบอัปเดตไม่สำเร็จ" : "Couldn't check for updates", { description: String(e) });
+      return null;
+    }
+  };
+  useEffect(() => {
+    if (import.meta.env.DEV) return;
+    const timer = window.setTimeout(() => { void check().then(setAvailableUpdate).catch(() => {}); }, 4500);
+    return () => window.clearTimeout(timer);
+  }, []);
+  const installUpdate = async () => {
+    if (!availableUpdate) return;
+    setInstallingUpdate(true);
+    setUpdateProgress(0);
+    try {
+      await availableUpdate.downloadAndInstall((event) => {
+        if (event.event === "Started") setUpdateProgress(0);
+        else if (event.event === "Progress") setUpdateProgress((v) => v === null ? null : Math.min(99, v + event.data.chunkLength));
+        else if (event.event === "Finished") setUpdateProgress(100);
+      });
+      await relaunch();
+    } catch (e) {
+      toast.error(language === "th" ? "ติดตั้งอัปเดตไม่สำเร็จ" : "Update installation failed", { description: String(e) });
+      setInstallingUpdate(false);
+      setUpdateProgress(null);
+    }
+  };
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -274,7 +316,17 @@ export default function App() {
   const PLAYING_PAGE: Record<Playing["kind"], Page> = { animation: "animations", audio: "audio", league: "games" };
 
   return (
-    <div className="bg-background text-foreground flex h-screen">
+    <div className="bg-background text-foreground flex h-screen flex-col overflow-hidden">
+      <div data-tauri-drag-region className="titlebar flex h-9 shrink-0 items-center justify-between border-b px-3">
+        <div data-tauri-drag-region className="flex items-center gap-2 text-xs font-medium"><img src="/logo.svg" className="size-5" alt="" /> Zelux75 <span className="text-muted-foreground">for AULA F75</span></div>
+        <div className="flex h-full items-center">
+          <button className="titlebar-button" title={language === "th" ? "Switch to English" : "เปลี่ยนเป็นภาษาไทย"} onClick={() => setLanguage((v) => { const n = v === "th" ? "en" : "th"; localStorage.setItem("zelux75.language", n); document.documentElement.lang = n; return n; })}><Languages className="size-3.5"/><span>{language === "th" ? "ไทย" : "EN"}</span></button>
+          <button className="titlebar-button" aria-label="Minimize" onClick={() => void getCurrentWindow().minimize()}><Minus className="size-4"/></button>
+          <button className="titlebar-button" aria-label="Maximize" onClick={() => void getCurrentWindow().toggleMaximize()}><Square className="size-3"/></button>
+          <button className="titlebar-button titlebar-close" aria-label="Close" onClick={() => void getCurrentWindow().close()}><X className="size-4"/></button>
+        </div>
+      </div>
+      <div className="flex min-h-0 flex-1">
       <aside className="bg-sidebar flex w-52 shrink-0 flex-col border-r">
         <div className="flex items-center gap-3 px-4 py-5">
           <img src="/logo.svg" alt="" className="size-10 shrink-0" />
@@ -303,7 +355,7 @@ export default function App() {
               }
               onClick={() => setPage(p.id)}
             >
-              <p.icon /> <span className="min-w-0 truncate">{p.label} · {p.thai}</span>
+              <p.icon /> <span className="min-w-0 truncate">{language === "th" ? `${p.label} · ${p.thai}` : p.label}</span>
             </Button>
           ))}
         </nav>
@@ -314,7 +366,7 @@ export default function App() {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex items-center gap-3 border-b px-6 py-3">
-          <h1 className="text-base font-medium">{PAGES.find((p) => p.id === shown)?.label} · {PAGES.find((p) => p.id === shown)?.thai}</h1>
+          <h1 className="text-base font-medium">{tr(PAGES.find((p) => p.id === shown)?.label ?? "Lighting", language)}{language === "th" ? ` · ${PAGES.find((p) => p.id === shown)?.thai}` : ""}</h1>
           <div className="ml-auto flex items-center gap-2">
             {playing && (
               <div className="bg-primary/10 border-primary/30 flex items-center gap-1 rounded-full border py-0.5 pr-0.5 pl-2.5 text-xs">
@@ -369,6 +421,9 @@ export default function App() {
               </span>
             )}
             {board?.battery != null && <Battery pct={board.battery} />}
+            <Button size="sm" variant="ghost" disabled={installingUpdate} onClick={() => void checkUpdates()} title={language === "th" ? "ตรวจสอบเวอร์ชันใหม่" : "Check for updates"}>
+              <Download className="size-3.5" /> {language === "th" ? "อัปเดต" : "Updates"}
+            </Button>
             <Button size="sm" variant="ghost" disabled={busy || loading} onClick={reload} title="Read everything from the keyboard again">
               <RefreshCw className={cn(loading && "animate-spin")} /> Refresh
             </Button>
@@ -438,6 +493,16 @@ export default function App() {
 
         <main className="flex-1 overflow-y-auto p-6">
           <div className="mx-auto grid max-w-5xl gap-4">
+            {availableUpdate && (
+              <Alert className="border-primary/50 bg-card">
+                <Download />
+                <AlertTitle>{language === "th" ? `มี Zelux75 เวอร์ชัน ${availableUpdate.version} แล้ว` : `Zelux75 ${availableUpdate.version} is available`}</AlertTitle>
+                <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+                  <span>{installingUpdate ? (language === "th" ? `กำลังดาวน์โหลด ${updateProgress ?? 0} ไบต์…` : `Downloading ${updateProgress ?? 0} bytes…`) : (language === "th" ? "ดาวน์โหลดและติดตั้งจาก GitHub Releases" : "Download and install from GitHub Releases")}</span>
+                  <Button size="sm" disabled={installingUpdate} onClick={() => void installUpdate()}>{installingUpdate ? (language === "th" ? "กำลังติดตั้ง…" : "Installing…") : (language === "th" ? "ติดตั้งอัปเดต" : "Install update")}</Button>
+                </AlertDescription>
+              </Alert>
+            )}
             {status?.vendor_app_running && (
               <Alert variant="destructive">
                 <TriangleAlert />
@@ -508,12 +573,13 @@ export default function App() {
                 {shown === "keys" && <KeysPage board={board} catalog={catalog} busy={busy} run={run} />}
                 {shown === "macros" && <MacrosPage board={board} catalog={catalog} busy={busy} run={run} />}
                 {shown === "device" && (
-                  <DevicePage board={board} catalog={catalog} busy={busy} run={run} setBusy={setBusyBoth} reload={reload} />
+                  <DevicePage board={board} catalog={catalog} busy={busy} run={run} setBusy={setBusyBoth} reload={reload} language={language} onLanguageChange={(n) => { localStorage.setItem("zelux75.language", n); setLanguage(n); }} />
                 )}
               </>
             )}
           </div>
         </main>
+      </div>
       </div>
     </div>
   );

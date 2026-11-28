@@ -77,6 +77,8 @@ pub struct AudioPreset {
 pub struct AnimPreset {
     pub name: String,
     pub settings: anim::Settings,
+    #[serde(default)]
+    pub swatch: Vec<crate::protocol::Rgb>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -455,6 +457,7 @@ pub struct ImageInfo {
     name: String,
     frames: usize,
     seconds: f32,
+    colors: Vec<crate::protocol::Rgb>,
 }
 
 /// Check that a picture plays, then keep a copy in the app's folder, so moving or deleting
@@ -477,7 +480,7 @@ pub async fn anim_image_import(app: AppHandle, path: String) -> Result<ImageInfo
             std::fs::create_dir_all(&folder).map_err(|e| format!("Can't keep a copy of the image: {e}"))?;
             std::fs::write(&dest, &bytes).map_err(|e| format!("Can't keep a copy of the image: {e}"))?;
         }
-        Ok(ImageInfo { path: dest.to_string_lossy().into_owned(), name, frames: clip.frames(), seconds: clip.seconds() })
+        Ok(ImageInfo { path: dest.to_string_lossy().into_owned(), name, frames: clip.frames(), seconds: clip.seconds(), colors: clip.palette(5) })
     })
     .await
     .map_err(|e| e.to_string())?
@@ -601,7 +604,7 @@ fn presets(c: &AppConfig) -> Presets {
         perkey: c.perkey_presets.clone(),
         audio: c.audio_presets.clone(),
         league: c.league_presets.clone(),
-        animations_ready: anim::ready_made().into_iter().map(|(name, settings)| AnimPreset { name: name.into(), settings }).collect(),
+        animations_ready: anim::ready_made().into_iter().map(|(name, settings)| AnimPreset { name: name.into(), swatch: settings.colors.clone(), settings }).collect(),
         league_ready: gamelight::ready_made()
             .into_iter()
             .map(|(name, setup)| LeaguePreset { name: name.into(), setup })
@@ -634,13 +637,13 @@ pub fn presets_get(app: AppHandle) -> Presets {
 
 /// Save an animation under a name (replaces one with the same name).
 #[tauri::command]
-pub fn anim_preset_save(app: AppHandle, name: String, settings: anim::Settings) -> Result<Presets, String> {
+pub fn anim_preset_save(app: AppHandle, name: String, settings: anim::Settings, swatch: Vec<crate::protocol::Rgb>) -> Result<Presets, String> {
     let name = clean_name(&name)?;
     if settings.colors.is_empty() || settings.colors.len() > 7 {
         return Err("An animation needs 1 to 7 colours.".into());
     }
     Ok(with_config(&app, |c| {
-        upsert(&mut c.anim_presets, AnimPreset { name, settings }, |p| &p.name);
+        upsert(&mut c.anim_presets, AnimPreset { name, settings, swatch }, |p| &p.name);
         presets(c)
     }))
 }
