@@ -18,14 +18,14 @@ export function friendly(e: unknown): string {
   if (has("didn't keep the change"))
     return "The keyboard didn't keep the change. Try again.";
   if (has("access denied", "Windows error 5)"))
-    return "Windows won't let Lumen75 open the keyboard. Close the official AULA app (also from the tray) and other keyboard tools, then try again.";
+    return "Windows won't let Zelux75 open the keyboard. Close the official AULA app (also from the tray) and other keyboard tools, then try again.";
   if (has("Windows error 1167", "Windows error 31)", "Windows error 22)", "Windows error 2)"))
     return "The keyboard was disconnected. Check the dongle or cable, switch it back on, then try again.";
   if (has("Windows error"))
     return `Windows couldn't talk to the keyboard (${raw.match(/Windows error \d+/)?.[0]}). Unplug the dongle or cable, plug it back in, then try again.`;
   if (has("lock poisoned"))
-    return "Something went wrong inside Lumen75. Quit it from the tray and start it again.";
+    return "Something went wrong inside Zelux75. Quit it from the tray and start it again.";
   if (has("frame too long", "must be"))
-    return `Lumen75 made a frame the keyboard can't take. Please report this: ${raw}`;
+    return `Zelux75 made a frame the keyboard can't take. Please report this: ${raw}`;
   return raw;
 }

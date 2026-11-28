@@ -2,6 +2,9 @@ pub mod anim;
 #[cfg(windows)]
 mod app;
 pub mod audio;
+pub mod calibration;
+pub mod studio;
+pub mod rhai_host;
 pub mod device;
 pub mod discord;
 pub mod gamelight;
@@ -848,10 +851,10 @@ pub fn run() {
             }
         })
         .invoke_handler(tauri::generate_handler![
-            catalog, status, read_all, read_battery, set_effect, reset_palette, set_custom, set_device, set_keys,
+            catalog, status, read_all, read_battery, set_effect, reset_palette, calibration_test, set_custom, set_device, set_keys,
             reset_keys, save_macro, delete_macro, backup, restore, audio_start, audio_update, audio_stop,
             audio_running, audio_devices, app::anim_get, app::anim_start, app::anim_update, app::anim_stop,
-            app::app_settings_get, app::app_settings_set, app::presets_get, app::anim_preset_save,
+            app::app_settings_get, app::app_settings_set, app::calibration_get, app::calibration_set, app::studio_save, app::studio_list, app::studio_play, app::studio_import_folder, app::studio_import_klx, app::scripts_list, app::script_save, app::script_play, app::app_profiles_get, app::app_profiles_set, app::presets_get, app::anim_preset_save,
             app::perkey_preset_save, app::audio_preset_save, app::preset_delete, app::league_get, app::league_set,
             app::league_preset_save, app::anim_image_import, app::discord_get, app::discord_set,
             app::discord_reconnect, app::playing, app::stop_playing,
@@ -863,6 +866,12 @@ pub fn run() {
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
+}
+
+#[tauri::command]
+fn calibration_test(state: tauri::State<'_, AppState>) -> std::result::Result<(), String> {
+    let keys = audio::leds().into_iter().map(|led| led.index).collect();
+    device::send_frame(&state.kb, open_keyboard, &[( [255,255,255], keys )]).map(|_| ())
 }
 
 #[cfg(test)]

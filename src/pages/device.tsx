@@ -1,6 +1,6 @@
 import { open } from "@tauri-apps/plugin-dialog";
 import { toast } from "sonner";
-import { Download, Upload } from "lucide-react";
+import { Download, Upload, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Separator } from "@/components/ui/separator";
 import { useEffect, useState } from "react";
-import { api, AppSettings, Board, Catalog } from "@/lib/api";
+import { api, AppSettings, Board, Catalog, ColorCalibration } from "@/lib/api";
 import type { Run } from "@/lib/run";
 import { friendly } from "@/lib/errors";
 
@@ -155,6 +155,7 @@ export function DevicePage(props: {
 
       <div className="grid content-start gap-4">
       <AppCard />
+      <CalibrationCard />
       <Card className="self-start">
         <CardHeader>
           <CardTitle>Backup</CardTitle>
@@ -177,6 +178,34 @@ export function DevicePage(props: {
   );
 }
 
+function CalibrationCard() {
+  const [value, setValue] = useState<ColorCalibration>({ red: 100, green: 100, blue: 100 });
+  useEffect(() => { api.calibrationGet().then(setValue).catch(() => {}); }, []);
+  const update = async (key: keyof ColorCalibration, next: number) => {
+    const changed = { ...value, [key]: next };
+    setValue(changed);
+    try { setValue(await api.calibrationSet(changed)); }
+    catch (e) { toast.error("Color calibration", { description: friendly(e) }); }
+  };
+  const reset = async () => {
+    const defaults = { red: 100, green: 100, blue: 100 };
+    try { setValue(await api.calibrationSet(defaults)); }
+    catch (e) { toast.error("Color calibration", { description: friendly(e) }); }
+  };
+  const testWhite = async () => { try { await api.calibrationTest(); toast.success("White test sent to the keyboard"); } catch (e) { toast.error("Test failed", { description: friendly(e) }); } };
+  return <Card>
+    <CardHeader><CardTitle>Color calibration</CardTitle><CardDescription>Adjust each LED channel to compensate for switch and keycap color. Applies to streamed lighting.</CardDescription></CardHeader>
+    <CardContent className="grid gap-4">
+      {(["red", "green", "blue"] as const).map((channel) => <Setting key={channel} label={`${cap(channel)} · ${value[channel]}%`}>
+        <input aria-label={`${channel} calibration`} className="w-44 accent-primary" type="range" min="0" max="100" value={value[channel]} onChange={(e) => update(channel, Number(e.target.value))} />
+      </Setting>)}
+      <div className="flex items-center justify-between rounded-md border p-3"><span>Test white</span><span className="size-8 rounded-full border shadow-[0_0_20px_white]" style={{backgroundColor:`rgb(${Math.round(value.red*2.55)},${Math.round(value.green*2.55)},${Math.round(value.blue*2.55)})`}} /></div>
+      <Button variant="secondary" className="w-fit" onClick={testWhite}>Send white test to keyboard</Button>
+      <Button variant="outline" className="w-fit" onClick={reset}><RotateCcw /> Reset 100%</Button>
+    </CardContent>
+  </Card>;
+}
+
 const IDLE_CHOICES = [0, 1, 2, 5, 10, 15, 30, 60];
 
 /** App behaviour: start with Windows, keep running in the tray, pause animations when idle. */
@@ -197,7 +226,7 @@ function AppCard() {
     <Card>
       <CardHeader>
         <CardTitle>App</CardTitle>
-        <CardDescription>Animations and audio lighting run while Lumen75 does.</CardDescription>
+        <CardDescription>Animations and audio lighting run while Zelux75 does.</CardDescription>
       </CardHeader>
       <CardContent className="grid gap-5">
         <Setting label="Start with Windows" help="Starts hidden in the tray and resumes your animation">

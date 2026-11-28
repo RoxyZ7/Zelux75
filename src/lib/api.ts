@@ -365,6 +365,11 @@ export interface S75Settings {
   response: number;
 }
 
+export interface ColorCalibration { red: number; green: number; blue: number }
+export interface StudioLayer { name: string; visible: boolean; opacity: number; blend: "normal" | "add" | "screen" | "multiply" | "max"; mask: boolean[]; content: { type: "static"; color: Rgb } | { type: "frames"; frames: AnimFrame[] } }
+export interface StudioComposition { version: number; name: string; layers: StudioLayer[] }
+export interface AppProfile { process: string; composition: string; enabled: boolean }
+
 /** What Lumen75 last set on the S75 Pro (it can't be read back). */
 export interface S75Saved {
   lighting: S75Lighting;
@@ -415,6 +420,19 @@ export interface S75State {
 export type ReadPart = "lighting" | "keymap" | "battery" | "custom" | "macros";
 
 export const api = {
+  calibrationTest: () => invoke<void>("calibration_test"),
+  appProfilesGet: () => invoke<AppProfile[]>("app_profiles_get"),
+  appProfilesSet: (profiles: AppProfile[]) => invoke<AppProfile[]>("app_profiles_set", { profiles }),
+  scriptsList: () => invoke<string[]>("scripts_list"),
+  scriptSave: (name: string, source: string) => invoke<void>("script_save", { name, source }),
+  scriptPlay: (name: string) => invoke<void>("script_play", { name }),
+  studioList: () => invoke<string[]>("studio_list"),
+  studioSave: (composition: StudioComposition) => invoke<void>("studio_save", { composition }),
+  studioPlay: (name: string) => invoke<void>("studio_play", { name }),
+  studioImportFolder: (path: string, name: string) => invoke<StudioComposition>("studio_import_folder", { path, name }),
+  studioImportKlx: (path: string) => invoke<StudioComposition>("studio_import_klx", { path }),
+  calibrationGet: () => invoke<ColorCalibration>("calibration_get"),
+  calibrationSet: (calibration: ColorCalibration) => invoke<ColorCalibration>("calibration_set", { calibration }),
   s75Get: () => invoke<S75State>("s75_get"),
   s75SetLighting: (lighting: S75Lighting) => invoke<S75Saved>("s75_set_lighting", { lighting }),
   s75SetBar: (mode: number) => invoke<S75Saved>("s75_set_bar", { mode }),

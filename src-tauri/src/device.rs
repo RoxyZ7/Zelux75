@@ -439,17 +439,23 @@ pub fn send_frame(
     }
 }
 
+fn calibrate_groups(groups: &[(p::Rgb, Vec<u8>)]) -> Vec<(p::Rgb, Vec<u8>)> {
+    let calibration = crate::calibration::ColorCalibration::global();
+    groups.iter().map(|(color, keys)| (calibration.apply(*color), keys.clone())).collect()
+}
+
 /// `send_frame` without Discord's overlay: for Discord's own frames.
 pub fn send_frame_raw(
     kb: &std::sync::Mutex<Option<Keyboard>>,
     open: fn() -> Result<Keyboard>,
     groups: &[(p::Rgb, Vec<u8>)],
 ) -> std::result::Result<Vec<(p::Rgb, Vec<u8>)>, String> {
+    let calibrated = calibrate_groups(groups);
     let mut guard = kb.lock().map_err(|_| "keyboard lock poisoned".to_string())?;
     if guard.is_none() {
         *guard = Some(open().map_err(|e| e.0)?);
     }
-    let r = guard.as_mut().unwrap().send_live(groups);
+    let r = guard.as_mut().unwrap().send_live(&calibrated);
     if r.is_err() {
         *guard = None;
     }

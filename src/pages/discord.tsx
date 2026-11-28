@@ -177,14 +177,14 @@ export function DiscordPage({ catalog }: { catalog: Catalog }) {
         <CardHeader>
           <CardTitle className="text-base">Your Discord app</CardTitle>
           <CardDescription>
-            Discord only lets apps it knows read voice and notifications. So Lumen75 uses an app you make yourself, once:
+            Discord only lets apps it knows read voice and notifications. So Zelux75 uses an app you make yourself, once:
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4">
           <ol className="text-muted-foreground list-decimal space-y-1 pl-5 text-sm">
             <li>
               Go to <span className="text-foreground font-medium select-all">discord.com/developers/applications</span> and
-              press <span className="text-foreground">New Application</span>. Any name works, Lumen75 for example.
+              press <span className="text-foreground">New Application</span>. Any name works, Zelux75 for example.
             </li>
             <li>
               Open <span className="text-foreground">OAuth2</span>. Copy the <span className="text-foreground">Client ID</span>, then
@@ -194,7 +194,7 @@ export function DiscordPage({ catalog }: { catalog: Catalog }) {
               Under <span className="text-foreground">Redirects</span>, add <span className="text-foreground select-all">http://localhost</span> and
               save.
             </li>
-            <li>Paste both below, save, and turn Discord lighting on. The Discord app asks you to approve Lumen75 once.</li>
+            <li>Paste both below, save, and turn Discord lighting on. The Discord app asks you to approve Zelux75 once.</li>
           </ol>
           <div className="grid gap-3 md:grid-cols-2">
             <div className="grid gap-1.5">
@@ -226,7 +226,7 @@ export function DiscordPage({ catalog }: { catalog: Catalog }) {
             )}
           </div>
           <p className="text-muted-foreground text-xs">
-            The ID and secret are saved on this PC, in Lumen75's settings. Lumen75 only asks Discord to read your voice state
+            The ID and secret are saved on this PC, in Zelux75's settings. Zelux75 only asks Discord to read your voice state
             and notifications.
           </p>
         </CardContent>

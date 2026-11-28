@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { listen } from "@tauri-apps/api/event";
-import { AudioLines, BatteryFull, Gamepad2, Headphones, Monitor, Sparkles, BatteryLow, BatteryMedium, Grid3x3, Keyboard as KeyboardIcon, Loader2, RefreshCw, Settings2, SquareFunction, Square, Sun, TriangleAlert } from "lucide-react";
+import { AudioLines, BatteryFull, Gamepad2, Headphones, Monitor, Sparkles, BatteryLow, BatteryMedium, Grid3x3, Keyboard as KeyboardIcon, Loader2, RefreshCw, Settings2, SquareFunction, Square, Sun, TriangleAlert, Layers3, Code2, AppWindow } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -25,9 +25,12 @@ import { S75PerKeyPage } from "@/pages/s75-perkey";
 import { S75KeysPage } from "@/pages/s75-keys";
 import { S75MacrosPage } from "@/pages/s75-macros";
 import { S75ScreenPage } from "@/pages/s75-screen";
+import { StudioPage } from "@/pages/studio";
+import { ScriptsPage } from "@/pages/scripts";
+import { AppProfilesPage } from "@/pages/app-profiles";
 import { friendly } from "@/lib/errors";
 
-type Page = "lighting" | "perkey" | "animations" | "audio" | "games" | "discord" | "keys" | "macros" | "screen" | "device";
+type Page = "lighting" | "perkey" | "animations" | "studio" | "scripts" | "apps" | "audio" | "games" | "discord" | "keys" | "macros" | "screen" | "device";
 
 /**
  * `board`: the page shows what was read from the keyboard, so it waits for the read. The others
@@ -36,18 +39,21 @@ type Page = "lighting" | "perkey" | "animations" | "audio" | "games" | "discord"
 /** Pages an S75 Pro has (its own versions); the others need the F75. */
 const S75_PAGES: Page[] = ["lighting", "perkey", "keys", "macros", "screen", "device"];
 
-const PAGES: { id: Page; label: string; icon: typeof Sun; wireless?: boolean; board?: boolean; s75only?: boolean }[] = [
-  { id: "lighting", label: "Lighting", icon: Sun, board: true },
-  { id: "perkey", label: "Per-key", icon: Grid3x3, wireless: true, board: true },
-  { id: "animations", label: "Animations", icon: Sparkles },
-  { id: "audio", label: "Audio", icon: AudioLines },
-  { id: "games", label: "Games", icon: Gamepad2 },
-  { id: "discord", label: "Discord", icon: Headphones },
+const PAGES: { id: Page; label: string; thai: string; icon: typeof Sun; wireless?: boolean; board?: boolean; s75only?: boolean }[] = [
+  { id: "lighting", label: "Lighting", thai: "แสงไฟ", icon: Sun, board: true },
+  { id: "perkey", label: "Per-key", thai: "สีรายปุ่ม", icon: Grid3x3, wireless: true, board: true },
+  { id: "animations", label: "Animations", thai: "ภาพเคลื่อนไหว", icon: Sparkles },
+  { id: "studio", label: "Studio", thai: "สตูดิโอ", icon: Layers3 },
+  { id: "scripts", label: "Scripts", thai: "สคริปต์", icon: Code2 },
+  { id: "apps", label: "Apps", thai: "โปรไฟล์แอป", icon: AppWindow },
+  { id: "audio", label: "Audio", thai: "เสียง", icon: AudioLines },
+  { id: "games", label: "Games", thai: "เกม", icon: Gamepad2 },
+  { id: "discord", label: "Discord", thai: "ดิสคอร์ด", icon: Headphones },
   // over the cable the macros aren't read (the page needs them) and key writes don't work yet
-  { id: "keys", label: "Keys", icon: KeyboardIcon, wireless: true, board: true },
-  { id: "macros", label: "Macros", icon: SquareFunction, wireless: true, board: true },
-  { id: "screen", label: "Screen", icon: Monitor, s75only: true },
-  { id: "device", label: "Device", icon: Settings2, board: true },
+  { id: "keys", label: "Keys", thai: "ปุ่มกด", icon: KeyboardIcon, wireless: true, board: true },
+  { id: "macros", label: "Macros", thai: "มาโคร", icon: SquareFunction, wireless: true, board: true },
+  { id: "screen", label: "Screen", thai: "หน้าจอ", icon: Monitor, s75only: true },
+  { id: "device", label: "Device", thai: "อุปกรณ์", icon: Settings2, board: true },
 ];
 
 const CABLE = "USB cable";
@@ -273,8 +279,8 @@ export default function App() {
         <div className="flex items-center gap-3 px-4 py-5">
           <img src="/logo.svg" alt="" className="size-10 shrink-0" />
           <div>
-            <div className="text-lg leading-tight font-semibold tracking-tight">
-              Lumen<span className="text-muted-foreground font-normal">75</span>
+              <div className="text-lg leading-tight font-semibold tracking-tight">
+              Zelux<span className="text-muted-foreground font-normal">75</span>
             </div>
             <div className="text-muted-foreground text-xs">for AULA F75</div>
           </div>
@@ -297,7 +303,7 @@ export default function App() {
               }
               onClick={() => setPage(p.id)}
             >
-              <p.icon /> {p.label}
+              <p.icon /> {p.label} · {p.thai}
             </Button>
           ))}
         </nav>
@@ -308,7 +314,7 @@ export default function App() {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex items-center gap-3 border-b px-6 py-3">
-          <h1 className="text-base font-medium">{PAGES.find((p) => p.id === shown)?.label}</h1>
+          <h1 className="text-base font-medium">{PAGES.find((p) => p.id === shown)?.label} · {PAGES.find((p) => p.id === shown)?.thai}</h1>
           <div className="ml-auto flex items-center gap-2">
             {playing && (
               <div className="bg-primary/10 border-primary/30 flex items-center gap-1 rounded-full border py-0.5 pr-0.5 pl-2.5 text-xs">
@@ -487,6 +493,9 @@ export default function App() {
             {!s75Mode && catalog && (
               <>
                 {shown === "animations" && <AnimationsPage catalog={catalog} />}
+                {shown === "studio" && <StudioPage />}
+                {shown === "scripts" && <ScriptsPage />}
+                {shown === "apps" && <AppProfilesPage />}
                 {shown === "audio" && <AudioPage catalog={catalog} />}
                 {shown === "games" && <GamesPage catalog={catalog} />}
                 {shown === "discord" && <DiscordPage catalog={catalog} />}

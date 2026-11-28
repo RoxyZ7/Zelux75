@@ -27,12 +27,15 @@ Zelux75 เป็นแอปเดสก์ท็อปสำหรับตั
 ### ฟีเจอร์ที่มีในฐานแอป
 
 - เอฟเฟกต์ไฟและสีต่อปุ่ม
-- Animation และไฟตอบสนองเสียง
+- Animation และไฟตอบสนองเสียง; นำเข้า GIF/ภาพเคลื่อนไหวได้จากหน้า Animations
+- Studio สำหรับ timeline จากโฟลเดอร์เฟรม, static layers และ composition `.klx`; นำเข้า Keylux keyframe layers ได้
+- Rhai effect editor พร้อม operation limit และ App Profiles สำหรับสลับ `.klx` ตามโปรแกรมที่ใช้งาน
+- ปรับ Color Calibration แยก Red/Green/Blue สำหรับไฟ streaming
 - ตั้งค่า Keymap, Macro และอุปกรณ์
 - รองรับ F75 ผ่าน USB, 2.4G, Bluetooth และ S75 Pro บางฟีเจอร์
 - สำรองและกู้คืนข้อมูลคีย์บอร์ด
 
-> ฟีเจอร์ Studio สำหรับ GIF/เลเยอร์, Rhai Scripts, โปรไฟล์ตามแอป และ Color Calibration เป็นแผนพัฒนาต่อ ยังไม่ควรถือว่าพร้อมใช้งานจนกว่าจะระบุในหน้า Releases
+> Keylux generator layers ที่ยังไม่ bake เป็น keyframes ยังนำเข้าไม่ได้ และการเขียน Per-key ถาวรผ่านสาย USB ยังไม่เปิดใช้จนกว่าจะยืนยัน protocol อย่างปลอดภัย ฟีเจอร์เหล่านี้ไม่ถูกรวมใน build นี้
 
 ## 🇬🇧 About
 
@@ -41,12 +44,15 @@ Zelux75 is an independent desktop companion for AULA keyboards, based on the Lum
 ### Available in the application base
 
 - Built-in lighting effects and per-key colours
-- Animations and audio-reactive lighting
+- Animations, animated image import and audio-reactive lighting
+- Studio frame-folder timelines, static layers and `.klx` compositions (including Keylux keyframe layers)
+- Sandboxed Rhai effects and foreground-app composition profiles
+- RGB output calibration for streamed lighting
 - Key mapping, macros and device settings
 - F75 over USB, 2.4G and Bluetooth; selected S75 Pro features
 - Keyboard backup and restore
 
-> GIF/layer Studio, Rhai scripts, per-app profiles and color calibration remain planned work. Check Releases for features confirmed in a published build.
+> Wired permanent per-key writes are intentionally unavailable until their protocol safety has been verified.
 
 ## เริ่มต้นใช้งาน · Getting started
 

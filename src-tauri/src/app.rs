@@ -15,6 +15,9 @@ pub const MINIMIZED_ARG: &str = "--minimized";
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
 pub struct AppConfig {
+    pub color_calibration: crate::calibration::ColorCalibration,
+    #[serde(default)]
+    pub app_profiles: Vec<AppProfile>,
     pub animation: anim::Settings,
     /// Animation running when the app last closed: it starts again with the app.
     pub animation_on: bool,
@@ -54,6 +57,9 @@ pub struct LeaguePreset {
     pub setup: gamelight::Setup,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct AppProfile { pub process: String, pub composition: String, pub enabled: bool }
+
 /// What League lighting replaced when a match started.
 pub enum Resume {
     Animation,
@@ -83,6 +89,8 @@ pub struct PerkeyPreset {
 impl Default for AppConfig {
     fn default() -> Self {
         AppConfig {
+            color_calibration: crate::calibration::ColorCalibration::default(),
+            app_profiles: Vec::new(),
             animation: anim::Settings::default(),
             animation_on: false,
             idle_pause_minutes: 5,
@@ -125,10 +133,216 @@ fn migrate_from_old_name(app: &AppHandle) {
 }
 
 pub fn load_config(app: &AppHandle) -> AppConfig {
-    config_path(app)
+    let config = config_path(app)
         .and_then(|p| std::fs::read_to_string(p).ok())
         .and_then(|s| serde_json::from_str(&s).ok())
-        .unwrap_or_default()
+        .unwrap_or_default();
+    config.color_calibration.set_global();
+    config
+}
+
+#[tauri::command]
+pub fn calibration_get(app: AppHandle) -> crate::calibration::ColorCalibration {
+    load_config(&app).color_calibration
+}
+
+#[tauri::command]
+pub fn calibration_set(app: AppHandle, calibration: crate::calibration::ColorCalibration) -> crate::calibration::ColorCalibration {
+    let value = crate::calibration::ColorCalibration { red: calibration.red.min(100), green: calibration.green.min(100), blue: calibration.blue.min(100) };
+    value.set_global();
+    with_config(&app, |config| config.color_calibration = value);
+    value
+}
+
+fn composition_dir(app: &AppHandle) -> Result<PathBuf, String> {
+    let path = app.path().app_config_dir().map_err(|e| e.to_string())?.join("compositions");
+    std::fs::create_dir_all(&path).map_err(|e| e.to_string())?;
+    Ok(path)
+}
+
+#[tauri::command]
+pub fn studio_list(app: AppHandle) -> Result<Vec<String>, String> {
+    let dir = composition_dir(&app)?;
+    let mut names = std::fs::read_dir(dir).map_err(|e| e.to_string())?.filter_map(|e| e.ok())
+        .filter_map(|e| (e.path().extension().is_some_and(|x| x == "klx")).then(|| e.file_name().to_string_lossy().trim_end_matches(".klx").to_string())).collect::<Vec<_>>();
+    names.sort();
+    Ok(names)
+}
+
+#[tauri::command]
+pub fn studio_save(app: AppHandle, composition: crate::studio::Composition) -> Result<(), String> {
+    let name = composition.name.trim();
+    if name.is_empty() || name.len() > 80 || name.chars().any(|c| c == '/' || c == '\\' || c == ':') { return Err("Composition name must be 1–80 characters and cannot contain path characters".into()); }
+    if composition.version != 1 { return Err("Unsupported composition version".into()); }
+    composition.frames()?;
+    let file = composition_dir(&app)?.join(format!("{name}.klx"));
+    if std::fs::symlink_metadata(&file).is_ok_and(|m| m.file_type().is_symlink()) { return Err("Composition path cannot be a symbolic link".into()); }
+    let data = serde_json::to_vec_pretty(&composition).map_err(|e| e.to_string())?;
+    std::fs::write(file, data).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn studio_play(app: AppHandle, name: String) -> Result<(), String> {
+    if name.is_empty() || name.chars().any(|c| c == '/' || c == '\\' || c == ':') { return Err("Invalid composition name".into()); }
+    let path = composition_dir(&app)?.join(format!("{name}.klx"));
+    let data = std::fs::read(path).map_err(|e| e.to_string())?;
+    if data.len() > 8 * 1024 * 1024 { return Err("Composition file exceeds 8 MiB".into()); }
+    let json: serde_json::Value = serde_json::from_slice(&data).map_err(|e| format!("Invalid .klx composition: {e}"))?;
+    let comp: crate::studio::Composition = match serde_json::from_value(json.clone()) { Ok(comp) => comp, Err(_) => crate::studio::import_keylux(json).map_err(|e| format!("Invalid or unsupported .klx composition: {e}"))? };
+    let settings = crate::studio::settings(&comp)?;
+    with_config(&app, |c| c.animation = settings);
+    start_animation(&app);
+    Ok(())
+}
+
+#[tauri::command]
+pub fn studio_import_folder(app: AppHandle, path: String, name: String) -> Result<crate::studio::Composition, String> {
+    let dir = PathBuf::from(path);
+    if !dir.is_dir() { return Err("Choose a folder containing PNG, JPEG or WebP frames".into()); }
+    let mut files = std::fs::read_dir(&dir).map_err(|e| e.to_string())?.filter_map(|e| e.ok()).map(|e| e.path())
+        .filter(|p| p.extension().and_then(|e| e.to_str()).is_some_and(|e| matches!(e.to_ascii_lowercase().as_str(), "png" | "jpg" | "jpeg" | "webp")))
+        .collect::<Vec<_>>();
+    files.sort_by(|a,b| a.file_name().cmp(&b.file_name()));
+    if files.is_empty() { return Err("No supported images found in this folder".into()); }
+    if files.len() > 300 { return Err("Frame folders are limited to 300 images".into()); }
+    let mut frames = Vec::with_capacity(files.len());
+    for file in files {
+        let clip = crate::imagelight::load(&file, crate::imagelight::Fit::Fill)?;
+        let mut colors = vec![[0,0,0]; crate::studio::KEY_COUNT];
+        for (index, color) in clip.at(0.0) { if (*index as usize) < colors.len() { colors[*index as usize] = *color; } }
+        frames.push(anim::Frame { colors, hold_ms: 50, fade_ms: 0 });
+    }
+    let composition = crate::studio::Composition { version: 1, name, layers: vec![crate::studio::Layer { name: "Imported frames".into(), visible: true, opacity: 1.0, blend: Default::default(), mask: Vec::new(), content: crate::studio::LayerContent::Frames { frames } }] };
+    composition.frames()?;
+    Ok(composition)
+}
+
+#[tauri::command]
+pub fn studio_import_klx(app: AppHandle, path: String) -> Result<crate::studio::Composition, String> {
+    let file = PathBuf::from(path);
+    let metadata = std::fs::symlink_metadata(&file).map_err(|e| e.to_string())?;
+    if !metadata.is_file() || metadata.file_type().is_symlink() || metadata.len() > 8 * 1024 * 1024 { return Err("Choose a regular .klx file up to 8 MiB".into()); }
+    let bytes = std::fs::read(file).map_err(|e| e.to_string())?;
+    let json: serde_json::Value = serde_json::from_slice(&bytes).map_err(|e| e.to_string())?;
+    let composition = match serde_json::from_value::<crate::studio::Composition>(json.clone()) { Ok(c) => c, Err(_) => crate::studio::import_keylux(json)? };
+    composition.frames()?;
+    studio_save(app, composition.clone())?;
+    Ok(composition)
+}
+
+fn effects_dir(app: &AppHandle) -> Result<PathBuf, String> {
+    let path = app.path().app_config_dir().map_err(|e| e.to_string())?.join("effects");
+    std::fs::create_dir_all(&path).map_err(|e| e.to_string())?;
+    Ok(path)
+}
+
+#[tauri::command]
+pub fn scripts_list(app: AppHandle) -> Result<Vec<String>, String> {
+    let dir = effects_dir(&app)?;
+    let mut names = std::fs::read_dir(dir).map_err(|e| e.to_string())?.filter_map(|e| e.ok())
+        .filter_map(|e| (e.path().extension().is_some_and(|x| x == "rhai")).then(|| e.file_name().to_string_lossy().trim_end_matches(".rhai").to_string())).collect::<Vec<_>>();
+    names.sort();
+    Ok(names)
+}
+
+#[tauri::command]
+pub fn script_save(app: AppHandle, name: String, source: String) -> Result<(), String> {
+    if source.len() > 256 * 1024 { return Err("Script exceeds 256 KiB".into()); }
+    let dir = effects_dir(&app)?;
+    let _ = crate::rhai_host::compile_frames(&source, 0.1, 1)?;
+    let safe = name.trim();
+    if safe.is_empty() || safe.len() > 100 || !safe.chars().all(|c| c.is_ascii_alphanumeric() || "-_ ".contains(c)) { return Err("Invalid script name".into()); }
+    let file = dir.join(format!("{safe}.rhai"));
+    if std::fs::symlink_metadata(&file).is_ok_and(|m| m.file_type().is_symlink()) { return Err("Script path cannot be a symbolic link".into()); }
+    std::fs::write(file, source).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub async fn script_play(app: AppHandle, name: String) -> Result<(), String> {
+    let dir = effects_dir(&app)?;
+    let source = crate::rhai_host::read_script(&dir, &name)?;
+    let frames = tauri::async_runtime::spawn_blocking(move || crate::rhai_host::compile_frames(&source, 5.0, 20))
+        .await.map_err(|e| e.to_string())??;
+    let settings = anim::Settings { kind: anim::Kind::Custom, frames, ..anim::Settings::default() };
+    with_config(&app, |c| c.animation = settings);
+    start_animation(&app);
+    Ok(())
+}
+
+#[tauri::command]
+pub fn app_profiles_get(app: AppHandle) -> Vec<AppProfile> { app.state::<AppState>().config.lock().unwrap().app_profiles.clone() }
+
+#[tauri::command]
+pub fn app_profiles_set(app: AppHandle, profiles: Vec<AppProfile>) -> Result<Vec<AppProfile>, String> {
+    if profiles.len() > 64 { return Err("At most 64 app profiles are supported".into()); }
+    for profile in &profiles {
+        if profile.process.is_empty() || profile.process.len() > 260 || profile.process.chars().any(|c| c == '/' || c == '\\')
+            || profile.composition.is_empty() || profile.composition.len() > 80 || profile.composition.chars().any(|c| c == '/' || c == '\\' || c == ':') {
+            return Err("Invalid process or composition name".into());
+        }
+    }
+    with_config(&app, |c| c.app_profiles = profiles.clone());
+    Ok(profiles)
+}
+
+#[cfg(windows)]
+fn foreground_process() -> Option<String> {
+    use windows_sys::Win32::{
+        Foundation::CloseHandle,
+        System::Threading::{OpenProcess, QueryFullProcessImageNameW, PROCESS_QUERY_LIMITED_INFORMATION},
+        UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowThreadProcessId},
+    };
+    unsafe {
+        let window = GetForegroundWindow();
+        if window.is_null() { return None; }
+        let mut pid = 0u32;
+        GetWindowThreadProcessId(window, &mut pid);
+        if pid == 0 { return None; }
+        let handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
+        if handle.is_null() { return None; }
+        let mut buf = vec![0u16; 1024];
+        let mut len = buf.len() as u32;
+        let ok = QueryFullProcessImageNameW(handle, 0, buf.as_mut_ptr(), &mut len);
+        CloseHandle(handle);
+        if ok == 0 { return None; }
+        Some(String::from_utf16_lossy(&buf[..len as usize]).rsplit(|c| c == '\\' || c == '/').next()?.to_string())
+    }
+}
+
+#[cfg(windows)]
+fn watch_app_profiles(app: AppHandle) {
+    std::thread::spawn(move || {
+        let mut active: Option<String> = None;
+        let mut previous: Option<anim::Settings> = None;
+        loop {
+            std::thread::sleep(std::time::Duration::from_millis(400));
+            let process = foreground_process().unwrap_or_default();
+            let matched = {
+                let state = app.state::<AppState>();
+                let config = state.config.lock().unwrap();
+                config.app_profiles.iter().find(|p| p.enabled && p.process.eq_ignore_ascii_case(&process)).cloned()
+            };
+            let key = matched.as_ref().map(|p| p.process.to_ascii_lowercase());
+            if key == active { continue; }
+            active = key;
+            let Some(profile) = matched else {
+                if let Some(settings) = previous.take() {
+                    with_config(&app, |c| c.animation = settings);
+                    start_animation(&app);
+                }
+                continue;
+            };
+            let path = match composition_dir(&app) { Ok(dir) => dir.join(format!("{}.klx", profile.composition)), Err(_) => continue };
+            let Ok(data) = std::fs::read(path) else { continue };
+            if data.len() > 8 * 1024 * 1024 { continue; }
+            let Ok(json) = serde_json::from_slice::<serde_json::Value>(&data) else { continue };
+            let comp = match serde_json::from_value::<crate::studio::Composition>(json.clone()) { Ok(comp) => comp, Err(_) => match crate::studio::import_keylux(json) { Ok(comp) => comp, Err(_) => continue } };
+            let Ok(settings) = crate::studio::settings(&comp) else { continue };
+            if previous.is_none() { previous = Some(app.state::<AppState>().config.lock().unwrap().animation.clone()); }
+            with_config(&app, |c| c.animation = settings);
+            start_animation(&app);
+        }
+    });
 }
 
 fn save_config(app: &AppHandle, c: &AppConfig) {
@@ -801,6 +1015,7 @@ pub fn setup(app: &AppHandle) -> tauri::Result<()> {
     if league {
         start_league(app);
     }
+    watch_app_profiles(app.clone());
     if app.state::<AppState>().config.lock().unwrap().discord_on {
         start_discord(app);
     }

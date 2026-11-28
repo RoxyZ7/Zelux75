@@ -21,7 +21,7 @@ export function S75Note() {
   return (
     <Alert>
       <Info />
-      <AlertTitle>Shows what Lumen75 last set</AlertTitle>
+      <AlertTitle>Shows what Zelux75 last set</AlertTitle>
       <AlertDescription>
         The S75 Pro can't report these settings back, so changes made elsewhere (its own shortcuts or another app) don't show
         here.

@@ -92,7 +92,7 @@ lock files. The components in `src/components/ui/` are generated from shadcn/ui 
 
 ## Lumen75 and Keylux
 
-Zelux75 incorporates the Lumen75 project (https://github.com/whiskey00/lumen75), licensed under MIT. Copyright and upstream notices are retained in the source files and LICENSE. Keylux (https://github.com/SibteProf/keylux) is acknowledged as a protocol and feature design reference; no Keylux implementation is claimed as integrated unless specifically identified in source. Keylux is dual-licensed MIT / Apache-2.0.
+Zelux75 incorporates the Lumen75 project (https://github.com/whiskey00/lumen75), licensed under MIT. Copyright and upstream notices are retained in the source files and LICENSE. The Keylux `.klx` keyframe JSON format (https://github.com/SibteProf/keylux) is supported by an independent importer; Keylux is dual-licensed MIT / Apache-2.0. No Keylux source implementation is copied into the importer.
 
 Zelux75 is an independent, unofficial project and is not affiliated with AULA, Lumen75, or Keylux.
 
