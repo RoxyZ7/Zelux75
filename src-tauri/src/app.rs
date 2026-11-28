@@ -133,7 +133,7 @@ fn migrate_from_old_name(app: &AppHandle) {
 }
 
 pub fn load_config(app: &AppHandle) -> AppConfig {
-    let config = config_path(app)
+    let config: AppConfig = config_path(app)
         .and_then(|p| std::fs::read_to_string(p).ok())
         .and_then(|s| serde_json::from_str(&s).ok())
         .unwrap_or_default();
@@ -196,7 +196,7 @@ pub fn studio_play(app: AppHandle, name: String) -> Result<(), String> {
 }
 
 #[tauri::command]
-pub fn studio_import_folder(app: AppHandle, path: String, name: String) -> Result<crate::studio::Composition, String> {
+pub fn studio_import_folder(path: String, name: String) -> Result<crate::studio::Composition, String> {
     let dir = PathBuf::from(path);
     if !dir.is_dir() { return Err("Choose a folder containing PNG, JPEG or WebP frames".into()); }
     let mut files = std::fs::read_dir(&dir).map_err(|e| e.to_string())?.filter_map(|e| e.ok()).map(|e| e.path())
