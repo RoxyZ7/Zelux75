@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- Tray version of the Lumen75 logo: the keycap top in the light colour with "75" in
+       black, so it reads at 16-24 px on both light and dark taskbars. -->
+  <rect x="48" y="48" width="928" height="928" rx="200" fill="#ffb020"/>
+  <g fill="#0f1115" transform="translate(-150 0)">
+    <path d="M360 232 h290 v112 l-154 448 h-136 l150 -440 h-150 z"/>
+    <path d="M684 232 h280 v116 h-160 v74 h52 a185 185 0 0 1 0 370 h-172 v-116 h160 a69 69 0 0 0 0 -138 h-160 z"/>
+  </g>
+</svg>
