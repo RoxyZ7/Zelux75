@@ -1,3 +1,4 @@
+import { tx } from "@/lib/locale";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Info } from "lucide-react";
@@ -21,11 +22,9 @@ export function S75Note() {
   return (
     <Alert>
       <Info />
-      <AlertTitle>Shows what Zelux75 last set</AlertTitle>
+      <AlertTitle>{tx("Shows what Zelux75 last set")}</AlertTitle>
       <AlertDescription>
-        The S75 Pro can't report these settings back, so changes made elsewhere (its own shortcuts or another app) don't show
-        here.
-      </AlertDescription>
+        {tx("The S75 Pro can't report these settings back, so changes made elsewhere (its own shortcuts or another app) don't show here.")} </AlertDescription>
     </Alert>
   );
 }
@@ -60,7 +59,7 @@ export function S75LightingPage() {
         const saved = await api.s75SetLighting(next);
         setState((s) => (s ? { ...s, saved } : s));
       } catch (e) {
-        toast.error("Can't change the lighting", { description: friendly(e) });
+        toast.error(tx("Can't change the lighting"), { description: friendly(e) });
       } finally {
         setBusy(false);
       }
@@ -72,7 +71,7 @@ export function S75LightingPage() {
       const saved = await api.s75SetBar(mode);
       setState({ ...state, saved });
     } catch (e) {
-      toast.error("Can't change the light bar", { description: friendly(e) });
+      toast.error(tx("Can't change the light bar"), { description: friendly(e) });
     }
   };
 
@@ -86,8 +85,8 @@ export function S75LightingPage() {
       <S75Note />
       <Card>
         <CardHeader>
-          <CardTitle>Effect</CardTitle>
-          <CardDescription>The S75 Pro's own effects, stored on the keyboard.{busy && " Sending…"}</CardDescription>
+          <CardTitle>{tx("Effect")}</CardTitle>
+          <CardDescription>{tx("The S75 Pro's own effects, stored on the keyboard.")}{busy && " Sending…"}</CardDescription>
         </CardHeader>
         <CardContent className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-5">
           {state.catalog.effects.map(([mode, name]) => (
@@ -103,23 +102,22 @@ export function S75LightingPage() {
           <CardContent className="grid gap-6 pt-6 md:grid-cols-2">
             {caps & CAP.colour ? (
               <div className="grid gap-3">
-                <Label>Colour</Label>
+                <Label>{tx("Colour")}</Label>
                 <div className="flex items-center gap-3">
-                  <ColourInput label="Colour" value={toHex(l.rgb)} onChange={(h) => set({ rgb: fromHex(h), colorful: false })} />
+                  <ColourInput label={tx("Colour")} value={toHex(l.rgb)} onChange={(h) => set({ rgb: fromHex(h), colorful: false })} />
                   {caps & CAP.colourful ? (
                     <div className="flex items-center gap-2 text-sm">
-                      <Switch checked={l.colorful} onCheckedChange={(colorful) => set({ colorful })} aria-label="Rainbow colours" />
-                      Rainbow
-                    </div>
+                      <Switch checked={l.colorful} onCheckedChange={(colorful) => set({ colorful })} aria-label={tx("Rainbow colours")} />
+                      {tx("Rainbow")} </div>
                   ) : null}
                 </div>
               </div>
             ) : null}
-            {caps & CAP.brightness ? <Level label="Brightness" value={l.brightness} onChange={(brightness) => set({ brightness })} /> : null}
-            {caps & CAP.speed ? <Level label="Speed" value={l.speed} onChange={(speed) => set({ speed })} /> : null}
+            {caps & CAP.brightness ? <Level label={tx("Brightness")} value={l.brightness} onChange={(brightness) => set({ brightness })} /> : null}
+            {caps & CAP.speed ? <Level label={tx("Speed")} value={l.speed} onChange={(speed) => set({ speed })} /> : null}
             {dirs.length > 0 && (
               <div className="grid gap-3">
-                <Label>Direction</Label>
+                <Label>{tx("Direction")}</Label>
                 <ToggleGroup type="single" variant="outline" value={String(l.direction)} onValueChange={(v) => v && set({ direction: Number(v) })} className="justify-start">
                   {dirs.map((d) => (
                     <ToggleGroupItem key={d.v} value={String(d.v)} aria-label={`direction ${d.v}`}>
@@ -135,8 +133,8 @@ export function S75LightingPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Light bar</CardTitle>
-          <CardDescription>The strip of light on the side. Fn+Z turns it on and off.</CardDescription>
+          <CardTitle className="text-base">{tx("Light bar")}</CardTitle>
+          <CardDescription>{tx("The strip of light on the side. Fn+Z turns it on and off.")}</CardDescription>
         </CardHeader>
         <CardContent>
           <Select value={String(state.saved.bar)} onValueChange={(v) => setBar(Number(v))}>
@@ -162,7 +160,7 @@ function Level({ label, value, onChange }: { label: string; value: number; onCha
     <div className="grid gap-3">
       <div className="flex items-center justify-between text-sm">
         <Label>{label}</Label>
-        <span className="text-muted-foreground tabular-nums">{value} / 5</span>
+        <span className="text-muted-foreground tabular-nums">{value} {tx("/ 5")}</span>
       </div>
       <Slider min={0} max={5} step={1} value={[value]} onValueChange={([v]) => onChange(v)} />
     </div>

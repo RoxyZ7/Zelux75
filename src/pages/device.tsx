@@ -1,3 +1,4 @@
+import { tx } from "@/lib/locale";
 import { open } from "@tauri-apps/plugin-dialog";
 import { toast } from "sonner";
 import { Download, Upload, RotateCcw } from "lucide-react";
@@ -41,29 +42,29 @@ export function DevicePage(props: {
   };
 
   const backup = async () => {
-    const folder = await pickFolder("Folder for the backup");
+    const folder = await pickFolder(tx("Folder for the backup"));
     if (!folder) return;
     setBusy(true);
     try {
       const saved = await api.backup(folder);
-      toast.success(`Backup saved (${saved.length} tables)`, { description: folder });
+      toast.success(`${tx("Backup saved")} (${saved.length} ${tx("tables")})`, { description: folder });
     } catch (e) {
-      toast.error("Backup failed", { description: friendly(e) });
+      toast.error(tx("Backup failed"), { description: friendly(e) });
     } finally {
       setBusy(false);
     }
   };
 
   const restore = async () => {
-    const folder = await pickFolder("Backup folder to restore");
+    const folder = await pickFolder(tx("Backup folder to restore"));
     if (!folder) return;
     setBusy(true);
     try {
       const done = await api.restore(folder);
-      toast.success(`Restored ${done.length} tables`, { description: folder });
+      toast.success(`${tx("Restored")} ${done.length} ${tx("tables")}`, { description: folder });
       await reload();
     } catch (e) {
-      toast.error("Restore failed", { description: friendly(e) });
+      toast.error(tx("Restore failed"), { description: friendly(e) });
     } finally {
       setBusy(false);
     }
@@ -164,8 +165,7 @@ export function DevicePage(props: {
           <CardTitle>{tr("Backup", language)}</CardTitle>
           <CardDescription>
             {language === "th" ? "สำรองผังคีย์ทั้ง 4 เลเยอร์ แสงไฟ ชุดสี และสีรายปุ่มเป็นไฟล์ hex รูปแบบเดียวกับ " : "Keymaps (all four layers), lighting, colour palettes and per-key colours, as hex files. Same format as "}{" "}
-            <code>aula backup</code>, so backups work with both tools.
-          </CardDescription>
+            <code>{tx("aula backup")}</code>{tx(", so backups work with both tools.")} </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-wrap gap-2">
           <Button variant="secondary" disabled={busy} onClick={backup}>
@@ -188,14 +188,14 @@ function CalibrationCard({ language }: { language: Language }) {
     const changed = { ...value, [key]: next };
     setValue(changed);
     try { setValue(await api.calibrationSet(changed)); }
-    catch (e) { toast.error("Color calibration", { description: friendly(e) }); }
+    catch (e) { toast.error(tx("Color calibration"), { description: friendly(e) }); }
   };
   const reset = async () => {
     const defaults = { red: 100, green: 100, blue: 100 };
     try { setValue(await api.calibrationSet(defaults)); }
-    catch (e) { toast.error("Color calibration", { description: friendly(e) }); }
+    catch (e) { toast.error(tx("Color calibration"), { description: friendly(e) }); }
   };
-  const testWhite = async () => { try { await api.calibrationTest(); toast.success("White test sent to the keyboard"); } catch (e) { toast.error("Test failed", { description: friendly(e) }); } };
+  const testWhite = async () => { try { await api.calibrationTest(); toast.success(tx("White test sent to the keyboard")); } catch (e) { toast.error(tx("Test failed"), { description: friendly(e) }); } };
   return <Card>
     <CardHeader><CardTitle>{tr("Color calibration", language)}</CardTitle><CardDescription>{tr("Adjust each LED channel to compensate for switch and keycap color. Applies to streamed lighting.", language)}</CardDescription></CardHeader>
     <CardContent className="grid gap-4">
@@ -222,7 +222,7 @@ function AppCard({ language, onLanguageChange }: { language: Language; onLanguag
     try {
       setS(await api.appSettingsSet(c));
     } catch (e) {
-      toast.error("App setting", { description: friendly(e) });
+      toast.error(tx("App setting"), { description: friendly(e) });
     }
   };
   return (
@@ -236,8 +236,8 @@ function AppCard({ language, onLanguageChange }: { language: Language; onLanguag
           <Select value={language} onValueChange={(v) => onLanguageChange(v as Language)}>
             <SelectTrigger className="w-32"><SelectValue /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="th">ไทย</SelectItem>
-              <SelectItem value="en">English</SelectItem>
+              <SelectItem value="th">{tx("Thai")}</SelectItem>
+              <SelectItem value="en">{tx("English")}</SelectItem>
             </SelectContent>
           </Select>
         </Setting>

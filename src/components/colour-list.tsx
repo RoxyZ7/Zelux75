@@ -1,3 +1,4 @@
+import { tx } from "@/lib/locale";
 import { Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ColourInput } from "@/components/colour-input";
@@ -15,11 +16,11 @@ export function ColourList({ colors, onChange }: { colors: Rgb[]; onChange: (c: 
             stacked
             value={toHex(c)}
             onChange={(hex) => onChange(colors.map((x, j) => (j === i ? fromHex(hex) : x)))}
-            label={`Colour ${i + 1}`}
+            label={`${tx("Colour")} ${i + 1}`}
           />
           {colors.length > 1 && (
             <button
-              aria-label={`Remove colour ${i + 1}`}
+              aria-label={`${tx("Remove colour")} ${i + 1}`}
               onClick={() => onChange(colors.filter((_, j) => j !== i))}
               className="bg-background absolute -top-2 -right-2 hidden rounded-full border p-0.5 group-hover:block"
             >
@@ -33,7 +34,7 @@ export function ColourList({ colors, onChange }: { colors: Rgb[]; onChange: (c: 
           variant="outline"
           size="icon"
           className="h-11 w-20"
-          aria-label="Add a colour"
+          aria-label={tx("Add a colour")}
           onClick={() => onChange([...colors, colors[colors.length - 1] ?? [255, 255, 255]])}
         >
           <Plus />
@@ -56,7 +57,7 @@ export const COLOUR_PRESETS: { name: string; colors: string[] }[] = [
 export function ColourPresets({ onPick }: { onPick: (c: Rgb[]) => void }) {
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <span className="text-muted-foreground text-sm">Colour sets:</span>
+      <span className="text-muted-foreground text-sm">{tx("Colour sets:")}</span>
       {COLOUR_PRESETS.map((p) => (
         <Button key={p.name} size="sm" variant="outline" className="gap-2" onClick={() => onPick(p.colors.map(fromHex))}>
           <span className="flex">
@@ -64,7 +65,7 @@ export function ColourPresets({ onPick }: { onPick: (c: Rgb[]) => void }) {
               <span key={c} className="-ml-1 size-3 rounded-full border border-black/40 first:ml-0" style={{ background: c }} />
             ))}
           </span>
-          {p.name}
+          {tx(p.name)}
         </Button>
       ))}
     </div>

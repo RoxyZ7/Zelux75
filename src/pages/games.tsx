@@ -1,3 +1,4 @@
+import { tx } from "@/lib/locale";
 import { useEffect, useRef, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { toast } from "sonner";
@@ -89,21 +90,21 @@ export function GamesPage({ catalog }: { catalog: Catalog }) {
   const leagueStatus = !league?.on ? "Off" : league.live ? "Lighting your match" : "On, waiting for a match";
   return (
     <div className="grid gap-4">
-      <p className="text-muted-foreground text-sm">Pick a game. Its lighting takes over the keyboard while you play.</p>
+      <p className="text-muted-foreground text-sm">{tx("Pick a game. Its lighting takes over the keyboard while you play.")}</p>
       <div className="grid gap-4 md:grid-cols-3">
         <button type="button" className="text-left" onClick={() => setGame("league")}>
           <Card className="hover:border-primary/60 h-full transition-colors">
             <CardHeader>
               <div className="flex items-center justify-between gap-2">
                 <Swords className="size-6" />
-                <Badge variant={league?.on ? "secondary" : "outline"}>{leagueStatus}</Badge>
+                <Badge variant={league?.on ? "secondary" : "outline"}>{tx(leagueStatus)}</Badge>
               </div>
-              <CardTitle className="pt-2">League of Legends</CardTitle>
-              <CardDescription>Health, mana and gold bars, a dead state, and effects for kills and objectives.</CardDescription>
+              <CardTitle className="pt-2">{tx("League of Legends")}</CardTitle>
+              <CardDescription>{tx("Health, mana and gold bars, a dead state, and effects for kills and objectives.")}</CardDescription>
             </CardHeader>
             <CardContent>
               <span className="flex items-center gap-1 text-sm font-medium">
-                Set up <ChevronRight className="size-4" />
+                {tx("Set up")} <ChevronRight className="size-4" />
               </span>
             </CardContent>
           </Card>
@@ -113,10 +114,10 @@ export function GamesPage({ catalog }: { catalog: Catalog }) {
             <CardHeader>
               <div className="flex items-center justify-between gap-2">
                 <g.icon className="size-6" />
-                <Badge variant="outline">Coming soon</Badge>
+                <Badge variant="outline">{tx("Coming soon")}</Badge>
               </div>
-              <CardTitle className="pt-2">{g.name}</CardTitle>
-              <CardDescription>{g.help}</CardDescription>
+              <CardTitle className="pt-2">{tx(g.name)}</CardTitle>
+              <CardDescription>{tx(g.help)}</CardDescription>
             </CardHeader>
           </Card>
         ))}
@@ -149,7 +150,7 @@ function LeagueLighting({ catalog, onBack }: { catalog: Catalog; onBack: () => v
         setState((s) => (s ? { ...e.payload, setup: s.setup } : e.payload));
         if (!e.payload.live) setFrame(null);
       }),
-      listen<string>("league-error", (e) => toast.error("League lighting", { description: friendly(e.payload) })),
+      listen<string>("league-error", (e) => toast.error(tx("League lighting"), { description: friendly(e.payload) })),
     ];
     return () => offs.forEach((p) => p.then((off) => off()));
   }, []);
@@ -171,7 +172,7 @@ function LeagueLighting({ catalog, onBack }: { catalog: Catalog; onBack: () => v
     try {
       setState({ ...(await api.leagueSet({ on })), setup: s });
     } catch (e) {
-      toast.error("Can't change League lighting", { description: friendly(e) });
+      toast.error(tx("Can't change League lighting"), { description: friendly(e) });
     } finally {
       setBusy(false);
     }
@@ -191,19 +192,17 @@ function LeagueLighting({ catalog, onBack }: { catalog: Catalog; onBack: () => v
   const keysPicker = (keys: number[], onKeys: (k: number[]) => void, target: Picking) => (
     <div className="flex flex-wrap items-center gap-1.5">
       <Button size="sm" variant="outline" onClick={() => onKeys(byName(NUMBER_ROW))}>
-        Number row
-      </Button>
+        {tx("Number row")} </Button>
       <Button size="sm" variant="outline" onClick={() => onKeys(byName(F_ROW))}>
-        F1-F12
-      </Button>
+        {tx("F1-F12")} </Button>
       <Button
         size="sm"
         variant={JSON.stringify(picking) === JSON.stringify(target) ? "secondary" : "outline"}
         onClick={() => setPicking(JSON.stringify(picking) === JSON.stringify(target) ? null : target)}
       >
-        {JSON.stringify(picking) === JSON.stringify(target) ? "Done picking" : "Pick keys"}
+        {JSON.stringify(picking) === JSON.stringify(target) ? tx("Done picking") : tx("Pick keys")}
       </Button>
-      <span className="text-muted-foreground text-xs">{keys.length} keys</span>
+      <span className="text-muted-foreground text-xs">{keys.length} {tx("keys")}</span>
     </div>
   );
 
@@ -211,25 +210,23 @@ function LeagueLighting({ catalog, onBack }: { catalog: Catalog; onBack: () => v
     <div className="grid gap-4">
       <div>
         <Button variant="ghost" size="sm" onClick={onBack}>
-          <ChevronLeft /> All games
-        </Button>
+          <ChevronLeft /> {tx("All games")} </Button>
       </div>
       <Card>
         <CardHeader className="flex flex-row items-start justify-between gap-4">
           <div className="grid gap-1.5">
             <CardTitle className="flex items-center gap-2">
-              <Swords className="size-5" /> League of Legends lighting
-            </CardTitle>
-            <CardDescription>{status}</CardDescription>
+              <Swords className="size-5" /> {tx("League of Legends lighting")} </CardTitle>
+            <CardDescription>{tx(status)}</CardDescription>
           </div>
           <div className="flex items-center gap-2 text-sm">
-            <span className={cn(!state.on && "text-foreground font-medium")}>Off</span>
-            <Switch checked={state.on} disabled={busy} onCheckedChange={toggle} aria-label="League of Legends lighting" />
-            <span className={cn(state.on && "text-foreground font-medium")}>On</span>
+            <span className={cn(!state.on && "text-foreground font-medium")}>{tx("Off")}</span>
+            <Switch checked={state.on} disabled={busy} onCheckedChange={toggle} aria-label={tx("League of Legends lighting")} />
+            <span className={cn(state.on && "text-foreground font-medium")}>{tx("On")}</span>
           </div>
         </CardHeader>
         <CardContent className="grid gap-2">
-          {picking !== null && <p className="text-sm">Click keys in the order the bar should fill. Click a key again to take it out.</p>}
+          {picking !== null && <p className="text-sm">{tx("Click keys in the order the bar should fill. Click a key again to take it out.")}</p>}
           <Keyboard
             keys={catalog.keys}
             selected={new Set(pickedKeys)}
@@ -248,8 +245,8 @@ function LeagueLighting({ catalog, onBack }: { catalog: Catalog; onBack: () => v
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Background</CardTitle>
-          <CardDescription>For keys no bar uses.</CardDescription>
+          <CardTitle className="text-base">{tx("Background")}</CardTitle>
+          <CardDescription>{tx("For keys no bar uses.")}</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-wrap items-center gap-3">
           <ToggleGroup
@@ -258,15 +255,15 @@ function LeagueLighting({ catalog, onBack }: { catalog: Catalog; onBack: () => v
             value={s.background.kind}
             onValueChange={(v) => v && set({ ...s, background: { ...s.background, kind: v as LeagueSetup["background"]["kind"] } })}
           >
-            <ToggleGroupItem value="team">Team colour</ToggleGroupItem>
-            <ToggleGroupItem value="solid">One colour</ToggleGroupItem>
-            <ToggleGroupItem value="off">Off</ToggleGroupItem>
+            <ToggleGroupItem value="team">{tx("Team colour")}</ToggleGroupItem>
+            <ToggleGroupItem value="solid">{tx("One colour")}</ToggleGroupItem>
+            <ToggleGroupItem value="off">{tx("Off")}</ToggleGroupItem>
           </ToggleGroup>
           {s.background.kind === "solid" && (
             <ColourInput
               value={toHex(s.background.color)}
               onChange={(hex) => set({ ...s, background: { ...s.background, color: fromHex(hex) } })}
-              label="Background colour"
+              label={tx("Background colour")}
             />
           )}
         </CardContent>
@@ -274,8 +271,8 @@ function LeagueLighting({ catalog, onBack }: { catalog: Catalog; onBack: () => v
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Bars</CardTitle>
-          <CardDescription>Values that go up and down, shown across keys.</CardDescription>
+          <CardTitle className="text-base">{tx("Bars")}</CardTitle>
+          <CardDescription>{tx("Values that go up and down, shown across keys.")}</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4">
           {s.bars.map((b, i) => (
@@ -288,7 +285,7 @@ function LeagueLighting({ catalog, onBack }: { catalog: Catalog; onBack: () => v
                   <SelectContent>
                     {VALUES.map((v) => (
                       <SelectItem key={v.id} value={v.id}>
-                        {v.label}
+                        {tx(v.label)}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -299,16 +296,16 @@ function LeagueLighting({ catalog, onBack }: { catalog: Catalog; onBack: () => v
                   value={b.reverse ? "left" : "right"}
                   onValueChange={(v) => v && setBar(i, { reverse: v === "left" })}
                 >
-                  <ToggleGroupItem value="right" aria-label="Fills left to right">
+                  <ToggleGroupItem value="right" aria-label={tx("Fills left to right")}>
                     <ArrowRight />
                   </ToggleGroupItem>
-                  <ToggleGroupItem value="left" aria-label="Fills right to left">
+                  <ToggleGroupItem value="left" aria-label={tx("Fills right to left")}>
                     <ArrowLeft />
                   </ToggleGroupItem>
                 </ToggleGroup>
                 {b.value === "gold" && (
                   <div className="flex items-center gap-2">
-                    <Label htmlFor={`max-${i}`}>Full at</Label>
+                    <Label htmlFor={`max-${i}`}>{tx("Full at")}</Label>
                     <Input
                       id={`max-${i}`}
                       type="number"
@@ -318,14 +315,14 @@ function LeagueLighting({ catalog, onBack }: { catalog: Catalog; onBack: () => v
                       onChange={(e) => setBar(i, { max: Math.max(1, Number(e.target.value) || 1) })}
                       className="w-24"
                     />
-                    <span className="text-muted-foreground text-sm">gold</span>
+                    <span className="text-muted-foreground text-sm">{tx("gold")}</span>
                   </div>
                 )}
                 <Button
                   size="icon"
                   variant="ghost"
                   className="ml-auto"
-                  aria-label="Remove this bar"
+                  aria-label={tx("Remove this bar")}
                   onClick={() => {
                     setPicking(null);
                     set({ ...s, bars: s.bars.filter((_, j) => j !== i) });
@@ -337,15 +334,15 @@ function LeagueLighting({ catalog, onBack }: { catalog: Catalog; onBack: () => v
               {keysPicker(b.keys, (keys) => setBar(i, { keys }), { bar: i })}
               <div className="flex flex-wrap items-center gap-4">
                 <div className="grid gap-1">
-                  <Label className="text-xs">Full</Label>
-                  <ColourInput value={toHex(b.full)} onChange={(hex) => setBar(i, { full: fromHex(hex) })} label="Full colour" />
+                  <Label className="text-xs">{tx("Full")}</Label>
+                  <ColourInput value={toHex(b.full)} onChange={(hex) => setBar(i, { full: fromHex(hex) })} label={tx("Full colour")} />
                 </div>
                 <div className="grid gap-1">
-                  <Label className="text-xs">Empty</Label>
-                  <ColourInput value={toHex(b.empty)} onChange={(hex) => setBar(i, { empty: fromHex(hex) })} label="Empty colour" />
+                  <Label className="text-xs">{tx("Empty")}</Label>
+                  <ColourInput value={toHex(b.empty)} onChange={(hex) => setBar(i, { empty: fromHex(hex) })} label={tx("Empty colour")} />
                 </div>
                 {b.value === "resource" && (
-                  <span className="text-muted-foreground text-xs">Black as the full colour uses the resource's own colour.</span>
+                  <span className="text-muted-foreground text-xs">{tx("Black as the full colour uses the resource's own colour.")}</span>
                 )}
               </div>
             </div>
@@ -355,33 +352,32 @@ function LeagueLighting({ catalog, onBack }: { catalog: Catalog; onBack: () => v
             className="justify-self-start"
             onClick={() => set({ ...s, bars: [...s.bars, { value: "health", keys: [], full: [0, 255, 0], empty: [255, 0, 0], reverse: false, max: 3000 }] })}
           >
-            <Plus /> Add a bar
-          </Button>
+            <Plus /> {tx("Add a bar")} </Button>
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader className="flex flex-row items-start justify-between gap-4">
           <div className="grid gap-1.5">
-            <CardTitle className="text-base">While you're dead</CardTitle>
-            <CardDescription>Everything dims, and the respawn countdown runs as a bar.</CardDescription>
+            <CardTitle className="text-base">{tx("While you're dead")}</CardTitle>
+            <CardDescription>{tx("Everything dims, and the respawn countdown runs as a bar.")}</CardDescription>
           </div>
-          <Switch checked={s.dead.on} onCheckedChange={(on) => set({ ...s, dead: { ...s.dead, on } })} aria-label="Dead state" />
+          <Switch checked={s.dead.on} onCheckedChange={(on) => set({ ...s, dead: { ...s.dead, on } })} aria-label={tx("Dead state")} />
         </CardHeader>
         {s.dead.on && (
           <CardContent className="grid gap-3">
             {keysPicker(s.dead.countdown_keys, (countdown_keys) => set({ ...s, dead: { ...s.dead, countdown_keys } }), "countdown")}
             <div className="flex flex-wrap items-center gap-4">
               <div className="grid gap-1">
-                <Label className="text-xs">Dimmed keys</Label>
-                <ColourInput value={toHex(s.dead.dim)} onChange={(hex) => set({ ...s, dead: { ...s.dead, dim: fromHex(hex) } })} label="Dim colour" />
+                <Label className="text-xs">{tx("Dimmed keys")}</Label>
+                <ColourInput value={toHex(s.dead.dim)} onChange={(hex) => set({ ...s, dead: { ...s.dead, dim: fromHex(hex) } })} label={tx("Dim colour")} />
               </div>
               <div className="grid gap-1">
-                <Label className="text-xs">Countdown</Label>
+                <Label className="text-xs">{tx("Countdown")}</Label>
                 <ColourInput
                   value={toHex(s.dead.countdown)}
                   onChange={(hex) => set({ ...s, dead: { ...s.dead, countdown: fromHex(hex) } })}
-                  label="Countdown colour"
+                  label={tx("Countdown colour")}
                 />
               </div>
             </div>
@@ -391,16 +387,16 @@ function LeagueLighting({ catalog, onBack }: { catalog: Catalog; onBack: () => v
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Effects</CardTitle>
-          <CardDescription>Short effects for moments in the match, over everything else.</CardDescription>
+          <CardTitle className="text-base">{tx("Effects")}</CardTitle>
+          <CardDescription>{tx("Short effects for moments in the match, over everything else.")}</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-2">
           {s.events.map((e, i) => {
             const setEffect = (p: Partial<typeof e>) => set({ ...s, events: s.events.map((x, j) => (j === i ? { ...x, ...p } : x)) });
             return (
               <div key={e.event} className={cn("flex flex-wrap items-center gap-3", !e.on && "opacity-60")}>
-                <Switch checked={e.on} onCheckedChange={(on) => setEffect({ on })} aria-label={EVENTS[e.event]} />
-                <span className="w-56 text-sm">{EVENTS[e.event]}</span>
+                <Switch checked={e.on} onCheckedChange={(on) => setEffect({ on })} aria-label={tx(EVENTS[e.event])} />
+                <span className="w-56 text-sm">{tx(EVENTS[e.event])}</span>
                 <Select value={e.style} onValueChange={(v) => setEffect({ style: v as EffectStyle })} disabled={!e.on}>
                   <SelectTrigger size="sm" className="w-28">
                     <SelectValue />
@@ -408,7 +404,7 @@ function LeagueLighting({ catalog, onBack }: { catalog: Catalog; onBack: () => v
                   <SelectContent>
                     {STYLES.map((st) => (
                       <SelectItem key={st.id} value={st.id}>
-                        {st.label}
+                        {tx(st.label)}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -420,11 +416,10 @@ function LeagueLighting({ catalog, onBack }: { catalog: Catalog; onBack: () => v
                     disabled={!e.on}
                     onClick={() => setEffect({ color: e.color === null ? [255, 255, 255] : null })}
                   >
-                    Drake's colour
-                  </Button>
+                    {tx("Drake's colour")} </Button>
                 )}
                 {e.color !== null && (
-                  <ColourInput value={toHex(e.color)} onChange={(hex) => setEffect({ color: fromHex(hex) })} label={`${EVENTS[e.event]} colour`} />
+                  <ColourInput value={toHex(e.color)} onChange={(hex) => setEffect({ color: fromHex(hex) })} label={`${tx(EVENTS[e.event])} ${tx("colour")}`} />
                 )}
                 <div className="flex items-center gap-1.5">
                   <Input
@@ -436,9 +431,9 @@ function LeagueLighting({ catalog, onBack }: { catalog: Catalog; onBack: () => v
                     disabled={!e.on}
                     onChange={(ev) => setEffect({ ms: Math.round(Math.min(10, Math.max(0.2, Number(ev.target.value) || 0.2)) * 1000) })}
                     className="w-20"
-                    aria-label={`${EVENTS[e.event]} duration`}
+                    aria-label={`${tx(EVENTS[e.event])} ${tx("duration")}`}
                   />
-                  <span className="text-muted-foreground text-sm">s</span>
+                  <span className="text-muted-foreground text-sm">{tx("s")}</span>
                 </div>
               </div>
             );
@@ -449,7 +444,7 @@ function LeagueLighting({ catalog, onBack }: { catalog: Catalog; onBack: () => v
       <Card>
         <CardContent className="grid gap-4 pt-6">
           <div className="grid gap-2">
-            <Label>Ready-made</Label>
+            <Label>{tx("Ready-made")}</Label>
             <div className="flex flex-wrap gap-2">
               {ready.map((p) => (
                 <Button
@@ -458,7 +453,7 @@ function LeagueLighting({ catalog, onBack }: { catalog: Catalog; onBack: () => v
                   onClick={() => {
                     setPicking(null);
                     set(p.setup);
-                    toast.success(`Loaded “${p.name}”`, { description: "Change anything, then save it as your own." });
+                    toast.success(`${tx("Loaded “")}${tx(p.name)}”`, { description: tx("Change anything, then save it as your own.") });
                   }}
                 >
                   <span className="flex -space-x-1" aria-hidden>
@@ -468,13 +463,13 @@ function LeagueLighting({ catalog, onBack }: { catalog: Catalog; onBack: () => v
                         <span key={i} className="border-background size-3 rounded-full border" style={{ background: toHex(c) }} />
                       ))}
                   </span>
-                  {p.name}
+                  {tx(p.name)}
                 </Button>
               ))}
             </div>
           </div>
           <PresetBar
-            title="My League setups"
+            title={tx("My League setups")}
             saves="this League setup: background, bars, dead state and effects"
             items={mine.map((p) => ({ name: p.name, swatch: p.setup.bars.map((b) => toHex(b.full)) }))}
             onLoad={(name) => {
@@ -487,10 +482,10 @@ function LeagueLighting({ catalog, onBack }: { catalog: Catalog; onBack: () => v
             onSave={async (name) => {
               try {
                 setMine((await api.leaguePresetSave(name, s)).league);
-                toast.success(`Saved “${name.trim()}”`);
+                toast.success(`${tx("Saved “")}${name.trim()}”`);
                 return true;
               } catch (e) {
-                toast.error("Can't save the setup", { description: friendly(e) });
+                toast.error(tx("Can't save the setup"), { description: friendly(e) });
                 return false;
               }
             }}
@@ -503,16 +498,10 @@ function LeagueLighting({ catalog, onBack }: { catalog: Catalog; onBack: () => v
 
       <p className="text-muted-foreground flex items-start gap-2 text-xs">
         <Info className="mt-0.5 size-3.5 shrink-0" />
-        Uses only the match data League itself shares on this PC, so no cooldowns. It works over the USB cable and the
-        2.4G dongle, takes over when a match starts, and brings back your animation or audio lighting when it ends.
-        Start one during a match and League lighting steps aside until the next.
-      </p>
+        {tx("Uses only the match data League itself shares on this PC, so no cooldowns. It works over the USB cable and the 2.4G dongle, takes over when a match starts, and brings back your animation or audio lighting when it ends. Start one during a match and League lighting steps aside until the next.")} </p>
       {/* Riot's developer policy asks for this wording where players see it */}
       <p className="text-muted-foreground text-xs leading-relaxed">
-        Lumen75 isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially
-        involved in producing or managing Riot Games properties. Riot Games, and all associated properties are
-        trademarks or registered trademarks of Riot Games, Inc.
-      </p>
+        {tx("Lumen75 isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.")} </p>
     </div>
   );
 }

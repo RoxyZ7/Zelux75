@@ -32,7 +32,7 @@ import { StudioPage } from "@/pages/studio";
 import { ScriptsPage } from "@/pages/scripts";
 import { AppProfilesPage } from "@/pages/app-profiles";
 import { friendly } from "@/lib/errors";
-import { Language, savedLanguage, tr } from "@/lib/locale";
+import { Language, savedLanguage, tx } from "@/lib/locale";
 
 type Page = "lighting" | "perkey" | "animations" | "studio" | "scripts" | "apps" | "audio" | "games" | "discord" | "keys" | "macros" | "screen" | "device";
 
@@ -110,10 +110,10 @@ export default function App() {
     try {
       const found = await check({ timeout: 15_000 });
       setAvailableUpdate(found);
-      if (!found) toast.success(language === "th" ? "ใช้เวอร์ชันล่าสุดอยู่แล้ว" : "You're up to date");
+      if (!found) toast.success(language === "th" ? tx("ใช้เวอร์ชันล่าสุดอยู่แล้ว") : tx("You're up to date"));
       return found;
     } catch (e) {
-      toast.error(language === "th" ? "ตรวจสอบอัปเดตไม่สำเร็จ" : "Couldn't check for updates", { description: String(e) });
+      toast.error(language === "th" ? tx("ตรวจสอบอัปเดตไม่สำเร็จ") : tx("Couldn't check for updates"), { description: tx(String(e)) });
       return null;
     }
   };
@@ -134,7 +134,7 @@ export default function App() {
       });
       await relaunch();
     } catch (e) {
-      toast.error(language === "th" ? "ติดตั้งอัปเดตไม่สำเร็จ" : "Update installation failed", { description: String(e) });
+      toast.error(language === "th" ? tx("ติดตั้งอัปเดตไม่สำเร็จ") : tx("Update installation failed"), { description: tx(String(e)) });
       setInstallingUpdate(false);
       setUpdateProgress(null);
     }
@@ -199,7 +199,7 @@ export default function App() {
     } catch (e) {
       // not asked again automatically (Refresh reads everything)
       parts.forEach((p) => fresh.current.add(p));
-      toast.error("Can't read the keyboard", { description: friendly(e) });
+      toast.error(tx("Can't read the keyboard"), { description: friendly(e) });
     } finally {
       setUpdating(false);
     }
@@ -266,7 +266,7 @@ export default function App() {
     try {
       setPlaying(await api.stopPlaying());
     } catch (e) {
-      toast.error("Can't stop it", { description: friendly(e) });
+      toast.error(tx("Can't stop it"), { description: friendly(e) });
     }
   };
 
@@ -283,14 +283,14 @@ export default function App() {
 
   const run = useCallback(async (label: string, op: () => Promise<Snapshot>) => {
     setBusyBoth(true);
-    const id = toast.loading(label);
+      const id = toast.loading(tx(label));
     try {
       const s = await op();
       setBoard((b) => merge(b, s));
-      toast.success(label, { id });
+      toast.success(tx(label), { id });
       return true;
     } catch (e) {
-      toast.error(label, { id, description: friendly(e), duration: 8000 });
+      toast.error(tx(label), { id, description: tx(friendly(e)), duration: 8000 });
       return false;
     } finally {
       setBusyBoth(false);
@@ -317,13 +317,13 @@ export default function App() {
 
   return (
     <div className="bg-background text-foreground flex h-screen flex-col overflow-hidden">
-      <div data-tauri-drag-region className="titlebar flex h-9 shrink-0 items-center justify-between border-b px-3">
-        <div data-tauri-drag-region className="flex items-center gap-2 text-xs font-medium"><img src="/logo.svg" className="size-5" alt="" /> Zelux75 <span className="text-muted-foreground">for AULA F75</span></div>
+      <div data-tauri-drag-region onMouseDown={(event) => { if (event.button === 0 && !(event.target as HTMLElement).closest("button, a, input, select")) void getCurrentWindow().startDragging().catch(() => {}); }} className="titlebar flex h-9 shrink-0 items-center justify-between border-b px-3">
+        <div data-tauri-drag-region className="flex items-center gap-2 text-xs font-medium"><img src="/logo.svg" className="size-5" alt="" /> {tx("Zelux75")} <span className="text-muted-foreground">{tx("for AULA F75")}</span></div>
         <div className="flex h-full items-center">
-          <button className="titlebar-button" title={language === "th" ? "Switch to English" : "เปลี่ยนเป็นภาษาไทย"} onClick={() => setLanguage((v) => { const n = v === "th" ? "en" : "th"; localStorage.setItem("zelux75.language", n); document.documentElement.lang = n; return n; })}><Languages className="size-3.5"/><span>{language === "th" ? "ไทย" : "EN"}</span></button>
-          <button className="titlebar-button" aria-label="Minimize" onClick={() => void getCurrentWindow().minimize()}><Minus className="size-4"/></button>
-          <button className="titlebar-button" aria-label="Maximize" onClick={() => void getCurrentWindow().toggleMaximize()}><Square className="size-3"/></button>
-          <button className="titlebar-button titlebar-close" aria-label="Close" onClick={() => void getCurrentWindow().close()}><X className="size-4"/></button>
+          <button className="titlebar-button" title={language === "th" ? "เปลี่ยนเป็นภาษาอังกฤษ" : "Switch to Thai"} onClick={() => setLanguage((v) => { const n = v === "th" ? "en" : "th"; localStorage.setItem("zelux75.language", n); document.documentElement.lang = n; return n; })}><Languages className="size-3.5"/><span>{language === "th" ? "ไทย" : "EN"}</span></button>
+          <button className="titlebar-button" aria-label={language === "th" ? "ย่อหน้าต่าง" : "Minimize"} title={language === "th" ? "ย่อหน้าต่าง" : "Minimize"} onClick={() => { void getCurrentWindow().minimize().catch(console.error); }}><Minus className="size-4"/></button>
+          <button className="titlebar-button" aria-label={language === "th" ? "ขยายหรือคืนขนาดหน้าต่าง" : "Maximize or restore"} title={language === "th" ? "ขยายหรือคืนขนาดหน้าต่าง" : "Maximize or restore"} onClick={() => { void getCurrentWindow().toggleMaximize().catch(console.error); }}><Square className="size-3"/></button>
+          <button className="titlebar-button titlebar-close" aria-label={language === "th" ? "ปิดหน้าต่าง" : "Close"} title={language === "th" ? "ปิดหน้าต่าง" : "Close"} onClick={() => { void getCurrentWindow().close().catch(console.error); }}><X className="size-4"/></button>
         </div>
       </div>
       <div className="flex min-h-0 flex-1">
@@ -332,9 +332,9 @@ export default function App() {
           <img src="/logo.svg" alt="" className="size-10 shrink-0" />
           <div>
               <div className="text-lg leading-tight font-semibold tracking-tight">
-              Zelux<span className="text-muted-foreground font-normal">75</span>
+              {tx("Zelux")}<span className="text-muted-foreground font-normal">{tx("75")}</span>
             </div>
-            <div className="text-muted-foreground text-xs">for AULA F75</div>
+            <div className="text-muted-foreground text-xs">{tx("for AULA F75")}</div>
           </div>
         </div>
         <nav className="grid gap-1 px-3">
@@ -346,27 +346,26 @@ export default function App() {
               disabled={off(p.id)}
               title={
                 s75Mode && off(p.id)
-                  ? "Not on the S75 Pro yet"
+                  ? tx("Not on the S75 Pro yet")
                   : onCable && p.wireless
-                  ? "Not available over the USB cable yet"
+                  ? tx("Not available over the USB cable yet")
                   : p.board && !board
-                    ? "Opens once the keyboard has been read"
+                    ? tx("Opens once the keyboard has been read")
                     : undefined
               }
               onClick={() => setPage(p.id)}
             >
-              <p.icon /> <span className="min-w-0 truncate">{language === "th" ? `${p.label} · ${p.thai}` : p.label}</span>
+              <p.icon /> <span className="min-w-0 truncate">{language === "th" ? p.thai : p.label}</span>
             </Button>
           ))}
         </nav>
         <div className="text-muted-foreground mt-auto px-5 py-4 text-[11px] leading-snug">
-          Protocol from aula-f75-hub (MIT). Not affiliated with AULA.
-        </div>
+          {tx("Protocol from aula-f75-hub (MIT). Not affiliated with AULA.")} </div>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex items-center gap-3 border-b px-6 py-3">
-          <h1 className="text-base font-medium">{tr(PAGES.find((p) => p.id === shown)?.label ?? "Lighting", language)}{language === "th" ? ` · ${PAGES.find((p) => p.id === shown)?.thai}` : ""}</h1>
+          <h1 className="text-base font-medium">{language === "th" ? PAGES.find((p) => p.id === shown)?.thai : PAGES.find((p) => p.id === shown)?.label}</h1>
           <div className="ml-auto flex items-center gap-2">
             {playing && (
               <div className="bg-primary/10 border-primary/30 flex items-center gap-1 rounded-full border py-0.5 pr-0.5 pl-2.5 text-xs">
@@ -378,55 +377,53 @@ export default function App() {
                   type="button"
                   className="hover:text-foreground text-muted-foreground px-1 font-medium"
                   onClick={() => setPage(PLAYING_PAGE[playing.kind])}
-                  title="Lighting the keyboard now. Open its page"
+                  title={tx("Lighting the keyboard now. Open its page")}
                 >
                   {playing.label}
                 </button>
-                <Button size="icon-xs" variant="ghost" className="rounded-full" onClick={stopPlaying} title="Stop: the keyboard goes back to its own effect">
+                <Button size="icon-xs" variant="ghost" className="rounded-full" onClick={stopPlaying} title={tx("Stop: the keyboard goes back to its own effect")}>
                   <Square className="size-3 fill-current" />
                 </Button>
               </div>
             )}
             <Select value={connection} onValueChange={(v) => chooseConnection(v as Connection)} disabled={busy || loading}>
-              <SelectTrigger size="sm" title="Which connection to use">
+              <SelectTrigger size="sm" title={tx("Which connection to use")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 {CONNECTIONS.map((c) => (
                   <SelectItem key={c.id} value={c.id}>
-                    {c.label}
+                    {tx(c.label)}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
             {s75Mode ? (
-              <Badge variant="secondary" className="gap-1.5" title="AULA S75 Pro">
-                <span className="size-2 rounded-full bg-emerald-500" /> S75 Pro · {status?.s75}
+              <Badge variant="secondary" className="gap-1.5" title={tx("AULA S75 Pro")}>
+                <span className="size-2 rounded-full bg-emerald-500" /> {tx("S75 Pro ·")} {status?.s75}
               </Badge>
             ) : board ? (
               <Badge variant="secondary" className="gap-1.5">
                 <span className="size-2 rounded-full bg-emerald-500" /> {board.mode}
               </Badge>
             ) : supported ? (
-              <Badge variant="outline">{supported.mode} found</Badge>
+              <Badge variant="outline">{supported.mode} {tx("found")}</Badge>
             ) : (
               <Badge variant="outline" className="text-muted-foreground">
-                Not connected
-              </Badge>
+                {tx("Not connected")} </Badge>
             )}
             {updating && (
-              <span className="text-muted-foreground flex items-center gap-1.5 text-xs" title="Over Bluetooth only what this page needs is read; the rest shows what was last read">
+              <span className="text-muted-foreground flex items-center gap-1.5 text-xs" title={tx("Over Bluetooth only what this page needs is read; the rest shows what was last read")}>
                 <Loader2 className="size-3.5 animate-spin" />
-                {progress ? `Reading ${progress.what}…` : "Updating…"}
+                {progress ? `${tx("Reading")} ${tx(progress.what)}…` : tx("Updating…")}
               </span>
             )}
             {board?.battery != null && <Battery pct={board.battery} />}
             <Button size="sm" variant="ghost" disabled={installingUpdate} onClick={() => void checkUpdates()} title={language === "th" ? "ตรวจสอบเวอร์ชันใหม่" : "Check for updates"}>
               <Download className="size-3.5" /> {language === "th" ? "อัปเดต" : "Updates"}
             </Button>
-            <Button size="sm" variant="ghost" disabled={busy || loading} onClick={reload} title="Read everything from the keyboard again">
-              <RefreshCw className={cn(loading && "animate-spin")} /> Refresh
-            </Button>
+            <Button size="sm" variant="ghost" disabled={busy || loading} onClick={reload} title={tx("Read everything from the keyboard again")}>
+              <RefreshCw className={cn(loading && "animate-spin")} /> {tx("Refresh")} </Button>
           </div>
         </header>
 
@@ -434,13 +431,12 @@ export default function App() {
           <DialogContent className="sm:max-w-lg">
             <DialogHeader>
               <DialogTitle className="flex items-center gap-3">
-                <img src="/logo.svg" alt="" className="size-9" /> ยินดีต้อนรับสู่ Zelux75
-              </DialogTitle>
-              <DialogDescription>An unofficial app for your AULA F75. Three things before you start:</DialogDescription>
+                <img src="/logo.svg" alt="" className="size-9" /> {language === "th" ? tx("ยินดีต้อนรับสู่ Zelux75") : "Welcome to Zelux75"} </DialogTitle>
+              <DialogDescription>{tx("An unofficial app for your AULA F75. Three things before you start:")}</DialogDescription>
             </DialogHeader>
             <ol className="grid gap-4 text-sm">
               <li className="grid gap-2">
-                <span className="font-medium">1. How is the keyboard connected?</span>
+                <span className="font-medium">{tx("1. How is the keyboard connected?")}</span>
                 <Select value={connection} onValueChange={(v) => chooseConnection(v as Connection)}>
                   <SelectTrigger className="w-56">
                     <SelectValue />
@@ -454,24 +450,21 @@ export default function App() {
                   </SelectContent>
                 </Select>
                 <span className="text-muted-foreground text-xs">
-                  Auto finds it on the cable, the 2.4G dongle or Bluetooth (pair “AULA-F75 5.0” in Windows settings first).
-                </span>
+                  {tx("Auto finds it on the cable, the 2.4G dongle or Bluetooth (pair “AULA-F75 5.0” in Windows settings first).")} </span>
               </li>
               <li className="grid gap-1">
-                <span className="font-medium">2. Keep the official AULA app closed</span>
+                <span className="font-medium">{tx("2. Keep the official AULA app closed")}</span>
                 {status?.vendor_app_running ? (
                   <span className="text-destructive">
-                    It's running now. Quit it, also from the tray: both apps talk to the keyboard over the same channel.
-                  </span>
+                    {tx("It's running now. Quit it, also from the tray: both apps talk to the keyboard over the same channel.")} </span>
                 ) : (
-                  <span className="text-muted-foreground">Both apps talk to the keyboard over the same channel, so use one at a time.</span>
+                  <span className="text-muted-foreground">{tx("Both apps talk to the keyboard over the same channel, so use one at a time.")}</span>
                 )}
               </li>
               <li className="grid gap-1">
-                <span className="font-medium">3. Make a backup first</span>
+                <span className="font-medium">{tx("3. Make a backup first")}</span>
                 <span className="text-muted-foreground">
-                  Device → Backup saves all the keyboard's settings to a folder, so you can always go back.
-                </span>
+                  {tx("Device → Backup saves all the keyboard's settings to a folder, so you can always go back.")} </span>
               </li>
             </ol>
             <DialogFooter>
@@ -484,9 +477,8 @@ export default function App() {
                   closeWelcome();
                 }}
               >
-                Back up now
-              </Button>
-              <Button onClick={closeWelcome}>Get started</Button>
+                {tx("Back up now")} </Button>
+              <Button onClick={closeWelcome}>{tx("Get started")}</Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
@@ -506,20 +498,20 @@ export default function App() {
             {status?.vendor_app_running && (
               <Alert variant="destructive">
                 <TriangleAlert />
-                <AlertTitle>The official AULA app is running</AlertTitle>
-                <AlertDescription>It uses the same channel. Quit it (also from the tray) before changing settings here.</AlertDescription>
+                <AlertTitle>{tx("The official AULA app is running")}</AlertTitle>
+                <AlertDescription>{tx("It uses the same channel. Quit it (also from the tray) before changing settings here.")}</AlertDescription>
               </Alert>
             )}
 
             {waitsForBoard && (
               <Card>
                 <CardHeader>
-                  <CardTitle>{loading ? "Reading the keyboard…" : "Can't reach the keyboard"}</CardTitle>
+                  <CardTitle>{loading ? tx("Reading the keyboard…") : tx("Can't reach the keyboard")}</CardTitle>
                   <CardDescription>
                     {loading
-                      ? "This takes a few seconds over 2.4G or the cable, and longer over Bluetooth. Animations, Audio, Games and Discord work meanwhile."
+                      ? tx("This takes a few seconds over 2.4G or the cable, and longer over Bluetooth. Animations, Audio, Games and Discord work meanwhile.")
                       : error ??
-                        "Plug in the dongle and switch the keyboard to 2.4G, or to Bluetooth once it is paired in Windows settings. Then press a key to wake it. Or plug in the cable with the switch on wired."}
+                        tx("Plug in the dongle and switch the keyboard to 2.4G, or to Bluetooth once it is paired in Windows settings. Then press a key to wake it. Or plug in the cable with the switch on wired.")}
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -527,7 +519,7 @@ export default function App() {
                     <div className="grid gap-2">
                       <div className="text-muted-foreground flex items-center gap-2 text-sm">
                         <Loader2 className="size-4 animate-spin" />
-                        {progress ? `Reading ${progress.what} (${progress.step} of ${progress.total})` : "Connecting…"}
+                        {progress ? `${tx("Reading")} ${tx(progress.what)} (${progress.step} ${tx("of")} ${progress.total})` : tx("Connecting…")}
                       </div>
                       <div className="bg-muted h-1.5 overflow-hidden rounded-full">
                         <div
@@ -538,8 +530,7 @@ export default function App() {
                     </div>
                   ) : (
                     <Button onClick={reload}>
-                      <RefreshCw /> Try again
-                    </Button>
+                      <RefreshCw /> {tx("Try again")} </Button>
                   )}
                 </CardContent>
               </Card>
@@ -558,7 +549,7 @@ export default function App() {
             {!s75Mode && catalog && (
               <>
                 {shown === "animations" && <AnimationsPage catalog={catalog} />}
-                {shown === "studio" && <StudioPage />}
+                {shown === "studio" && <StudioPage language={language} />}
                 {shown === "scripts" && <ScriptsPage />}
                 {shown === "apps" && <AppProfilesPage />}
                 {shown === "audio" && <AudioPage catalog={catalog} />}
@@ -588,8 +579,7 @@ export default function App() {
 function Battery({ pct }: { pct: number }) {
   const Icon = pct > 60 ? BatteryFull : pct > 25 ? BatteryMedium : BatteryLow;
   return (
-    <Badge variant="outline" className="gap-1" title="Battery (experimental reading)">
-      <Icon className="size-3.5" /> {pct}%
-    </Badge>
+    <Badge variant="outline" className="gap-1" title={tx("Battery (experimental reading)")}>
+      <Icon className="size-3.5" /> {pct}{tx("%")} </Badge>
   );
 }

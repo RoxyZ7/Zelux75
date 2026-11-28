@@ -1,3 +1,4 @@
+import { tx } from "@/lib/locale";
 import { useEffect, useState } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
 import { listen } from "@tauri-apps/api/event";
@@ -36,7 +37,7 @@ export function S75ScreenPage() {
       .then(setPreview)
       .catch((e) => {
         setPreview(null);
-        toast.error("Can't use that picture", { description: friendly(e) });
+        toast.error(tx("Can't use that picture"), { description: friendly(e) });
       });
   }, [path, fit]);
 
@@ -44,7 +45,7 @@ export function S75ScreenPage() {
   const usb = state.connection === "USB cable";
 
   const choose = async () => {
-    const p = await open({ title: "A GIF or picture for the screen", filters: [{ name: "Images", extensions: ["gif", "png", "jpg", "jpeg", "webp"] }] });
+    const p = await open({ title: tx("A GIF or picture for the 135 × 240 screen (up to 141 frames)."), filters: [{ name: tx("Images"), extensions: ["gif", "png", "jpg", "jpeg", "webp"] }] });
     if (typeof p === "string") setPath(p);
   };
 
@@ -53,9 +54,9 @@ export function S75ScreenPage() {
     setProgress(0);
     try {
       const frames = await api.s75UploadScreen(path, fit);
-      toast.success("On the screen", { description: frames === 1 ? "A still picture." : `${frames} frames.` });
+      toast.success(tx("On the screen"), { description: frames === 1 ? tx("A still picture.") : `${frames} ${tx("frames.")}` });
     } catch (e) {
-      toast.error("Can't put it on the screen", { description: friendly(e) });
+      toast.error(tx("Can't put it on the screen"), { description: friendly(e) });
     } finally {
       setProgress(null);
     }
@@ -65,9 +66,9 @@ export function S75ScreenPage() {
     setClockBusy(true);
     try {
       await api.s75SyncClock();
-      toast.success("The keyboard's clock now matches this PC");
+      toast.success(tx("The keyboard's clock now matches this PC"));
     } catch (e) {
-      toast.error("Can't set the clock", { description: friendly(e) });
+      toast.error(tx("Can't set the clock"), { description: friendly(e) });
     } finally {
       setClockBusy(false);
     }
@@ -77,14 +78,14 @@ export function S75ScreenPage() {
     <div className="grid gap-4">
       <Card>
         <CardHeader>
-          <CardTitle>Screen</CardTitle>
+          <CardTitle>{tx("Screen")}</CardTitle>
           <CardDescription>
-            A GIF or picture for the 135 × 240 screen (up to 141 frames). {usb ? "" : "Uploading needs the USB cable."}
+            {tx("A GIF or picture for the 135 × 240 screen (up to 141 frames).")} {usb ? "" : "Uploading needs the USB cable."}
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-6 md:grid-cols-[auto_1fr]">
           <div className="bg-muted/40 flex h-60 w-[135px] items-center justify-center overflow-hidden rounded-md border">
-            {preview ? <img src={preview} alt="How the screen will look" className="h-60 w-[135px]" /> : <ImageIcon className="text-muted-foreground size-6" />}
+            {preview ? <img src={preview} alt={tx("How the screen will look")} className="h-60 w-[135px]" /> : <ImageIcon className="text-muted-foreground size-6" />}
           </div>
           <div className="grid content-start gap-4">
             <Button variant="outline" className="justify-self-start" onClick={choose}>
@@ -101,9 +102,8 @@ export function S75ScreenPage() {
             <div className="flex items-center gap-3">
               <Button disabled={!path || !usb || progress !== null} onClick={upload}>
                 {progress !== null ? <Loader2 className="animate-spin" /> : <Upload />}
-                Put it on the screen
-              </Button>
-              {progress !== null && <span className="text-muted-foreground text-sm tabular-nums">{Math.round(progress * 100)}%</span>}
+                {tx("Put it on the screen")} </Button>
+              {progress !== null && <span className="text-muted-foreground text-sm tabular-nums">{Math.round(progress * 100)}{tx("%")}</span>}
             </div>
           </div>
         </CardContent>
@@ -111,13 +111,12 @@ export function S75ScreenPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Clock</CardTitle>
-          <CardDescription>The screen can show the time. Set it from this PC.</CardDescription>
+          <CardTitle className="text-base">{tx("Clock")}</CardTitle>
+          <CardDescription>{tx("The screen can show the time. Set it from this PC.")}</CardDescription>
         </CardHeader>
         <CardContent>
           <Button variant="outline" disabled={clockBusy} onClick={syncClock}>
-            <Clock /> Set the clock now
-          </Button>
+            <Clock /> {tx("Set the clock now")} </Button>
         </CardContent>
       </Card>
     </div>

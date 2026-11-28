@@ -1,3 +1,4 @@
+import { tx } from "@/lib/locale";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Download, Eraser, PaintBucket, Paintbrush, Undo2, Upload } from "lucide-react";
@@ -49,9 +50,9 @@ export function S75PerKeyPage() {
       const saved = await f();
       setState({ ...state, saved });
       setDraft(saved.perkey);
-      toast.success(what);
+      toast.success(tx(what));
     } catch (e) {
-      toast.error(what, { description: friendly(e) });
+      toast.error(tx(what), { description: friendly(e) });
     } finally {
       setBusy(false);
     }
@@ -62,11 +63,9 @@ export function S75PerKeyPage() {
       <Card>
         <CardHeader className="flex flex-row items-start justify-between gap-4">
           <div className="grid gap-1.5">
-            <CardTitle>Per-key colours</CardTitle>
+            <CardTitle>{tx("Per-key colours")}</CardTitle>
             <CardDescription>
-              Select keys (hold and drag over several, Ctrl/Shift to add more), paint them, then apply. Applying switches the
-              S75 Pro to its per-key mode.
-            </CardDescription>
+              {tx("Select keys (hold and drag over several, Ctrl/Shift to add more), paint them, then apply. Applying switches the S75 Pro to its per-key mode.")} </CardDescription>
           </div>
           <Button
             variant="outline"
@@ -75,8 +74,7 @@ export function S75PerKeyPage() {
             title={state.connection === "USB cable" ? "Load the colours stored on the keyboard" : "Reading needs the USB cable"}
             onClick={() => run("Read from the keyboard", api.s75ReadPerkey)}
           >
-            <Download /> Read from keyboard
-          </Button>
+            <Download /> {tx("Read from keyboard")} </Button>
         </CardHeader>
         <CardContent className="grid gap-4">
           <Keyboard
@@ -89,7 +87,7 @@ export function S75PerKeyPage() {
             }}
           />
           <div className="flex flex-wrap items-center gap-3">
-            <ColourInput value={colour} onChange={setColour} label="Colour" />
+            <ColourInput value={colour} onChange={setColour} label={tx("Colour")} />
             <div className="flex gap-1.5">
               {SWATCHES.map((s) => (
                 <button
@@ -103,20 +101,17 @@ export function S75PerKeyPage() {
             </div>
             <div className="ml-auto flex flex-wrap gap-2">
               <Button size="sm" variant="secondary" disabled={selected.size === 0} onClick={() => paint(fromHex(colour), selected)}>
-                <Paintbrush /> Paint selected
-              </Button>
+                <Paintbrush /> {tx("Paint selected")} </Button>
               <Button size="sm" variant="outline" disabled={selected.size === 0} onClick={() => paint([0, 0, 0], selected)}>
-                <Eraser /> Turn off
-              </Button>
+                <Eraser /> {tx("Turn off")} </Button>
               <Button size="sm" variant="outline" onClick={() => paint(fromHex(colour), keys.map((k) => k.index))}>
-                <PaintBucket /> Fill all
-              </Button>
+                <PaintBucket /> {tx("Fill all")} </Button>
             </div>
           </div>
           <div className="grid max-w-sm gap-3">
             <div className="flex items-center justify-between text-sm">
-              <Label>Brightness</Label>
-              <span className="text-muted-foreground tabular-nums">{brightness} / 5</span>
+              <Label>{tx("Brightness")}</Label>
+              <span className="text-muted-foreground tabular-nums">{brightness} {tx("/ 5")}</span>
             </div>
             <Slider min={0} max={5} step={1} value={[brightness]} onValueChange={([v]) => setBrightness(v)} />
           </div>
@@ -134,11 +129,9 @@ export function S75PerKeyPage() {
         </span>
         <div className="ml-auto flex gap-2">
           <Button variant="ghost" disabled={busy || changed === 0} onClick={() => setDraft(state.saved.perkey)}>
-            <Undo2 /> Discard
-          </Button>
+            <Undo2 /> {tx("Discard")} </Button>
           <Button disabled={busy} onClick={() => run("Per-key colours", () => api.s75SetPerkey(draft, brightness))}>
-            <Upload /> Apply to keyboard
-          </Button>
+            <Upload /> {tx("Apply to keyboard")} </Button>
         </div>
       </div>
     </div>

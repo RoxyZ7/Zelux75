@@ -1,3 +1,4 @@
+import { tx } from "@/lib/locale";
 import { useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
 import type { Key } from "@/lib/api";
@@ -69,7 +70,7 @@ export function Keyboard({ keys, selected, onKey, onSelect, look, disabled }: Pr
     };
   };
   return (
-    <svg viewBox={`${VIEW.x} ${VIEW.y} ${VIEW.w} ${VIEW.h}`} className="w-full select-none" role="group" aria-label="Keyboard">
+    <svg viewBox={`${VIEW.x} ${VIEW.y} ${VIEW.w} ${VIEW.h}`} className="w-full select-none" role="group" aria-label={tx("Keyboard")}>
       <rect x={VIEW.x} y={VIEW.y} width={VIEW.w} height={VIEW.h} rx={12} className="fill-neutral-950 stroke-neutral-800" />
       {keys
         .filter((k) => k.rect[2] > 0)
@@ -131,7 +132,7 @@ export function Keyboard({ keys, selected, onKey, onSelect, look, disabled }: Pr
       {knob && (
         <g
           role="button"
-          aria-label="Knob"
+          aria-label={tx("Knob")}
           className={cn("group", disabled?.(knob.index) ? "cursor-not-allowed opacity-40" : "cursor-pointer")}
           {...handlers(knob.index, disabled?.(knob.index))}
         >

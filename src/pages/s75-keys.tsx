@@ -1,3 +1,4 @@
+import { tx } from "@/lib/locale";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { RotateCcw, Save } from "lucide-react";
@@ -99,7 +100,7 @@ export function S75KeysPage() {
       setState({ ...state, saved });
       toast.success(e ? `${keyName}: ${describe(e, c, saved.macros)}` : `${keyName}: its own function again`);
     } catch (err) {
-      toast.error("Can't remap the key", { description: friendly(err) });
+      toast.error(tx("Can't remap the key"), { description: friendly(err) });
     } finally {
       setBusy(false);
     }
@@ -111,12 +112,12 @@ export function S75KeysPage() {
       <Card>
         <CardHeader className="flex flex-row items-start justify-between gap-4">
           <div className="grid gap-1.5">
-            <CardTitle>Keys</CardTitle>
-            <CardDescription>Pick a key, choose what it does, and save. Remapped keys show their new job.</CardDescription>
+            <CardTitle>{tx("Keys")}</CardTitle>
+            <CardDescription>{tx("Pick a key, choose what it does, and save. Remapped keys show their new job.")}</CardDescription>
           </div>
           <ToggleGroup type="single" variant="outline" value={String(layer)} onValueChange={(v) => v && setLayer(Number(v))}>
-            <ToggleGroupItem value="0">Base layer</ToggleGroupItem>
-            <ToggleGroupItem value="1">Fn layer</ToggleGroupItem>
+            <ToggleGroupItem value="0">{tx("Base layer")}</ToggleGroupItem>
+            <ToggleGroupItem value="1">{tx("Fn layer")}</ToggleGroupItem>
           </ToggleGroup>
         </CardHeader>
         <CardContent>
@@ -136,19 +137,17 @@ export function S75KeysPage() {
         <Card>
           <CardHeader>
             <CardTitle className="text-base">
-              {keyName} on the {layer ? "Fn" : "base"} layer
-            </CardTitle>
-            <CardDescription>Now: {map.has(key) ? describe(map.get(key)!, c, state.saved.macros) : "its own function"}</CardDescription>
+              {keyName} {tx("on the")} {layer ? "Fn" : "base"} {tx("layer")} </CardTitle>
+            <CardDescription>{tx("Now:")} {map.has(key) ? describe(map.get(key)!, c, state.saved.macros) : "its own function"}</CardDescription>
           </CardHeader>
           <CardContent className="grid gap-4">
             <ToggleGroup type="single" variant="outline" value={kind} onValueChange={(v) => v && setKind(v as Kind)} className="justify-start">
-              <ToggleGroupItem value="key">Key or combo</ToggleGroupItem>
-              <ToggleGroupItem value="media">Media</ToggleGroupItem>
-              <ToggleGroupItem value="mouse">Mouse</ToggleGroupItem>
+              <ToggleGroupItem value="key">{tx("Key or combo")}</ToggleGroupItem>
+              <ToggleGroupItem value="media">{tx("Media")}</ToggleGroupItem>
+              <ToggleGroupItem value="mouse">{tx("Mouse")}</ToggleGroupItem>
               <ToggleGroupItem value="macro" disabled={state.saved.macros.length === 0} title={state.saved.macros.length ? undefined : "Make a macro first"}>
-                Macro
-              </ToggleGroupItem>
-              <ToggleGroupItem value="disabled">Disable</ToggleGroupItem>
+                {tx("Macro")} </ToggleGroupItem>
+              <ToggleGroupItem value="disabled">{tx("Disable")}</ToggleGroupItem>
             </ToggleGroup>
 
             {kind === "key" && (
@@ -205,7 +204,7 @@ export function S75KeysPage() {
             {kind === "macro" && (
               <div className="flex flex-wrap items-end gap-3">
                 <div className="grid gap-1.5">
-                  <Label>Macro</Label>
+                  <Label>{tx("Macro")}</Label>
                   <Select value={String(macro)} onValueChange={(v) => setMacro(Number(v))}>
                     <SelectTrigger className="w-48">
                       <SelectValue />
@@ -220,7 +219,7 @@ export function S75KeysPage() {
                   </Select>
                 </div>
                 <div className="grid gap-1.5">
-                  <Label>Plays</Label>
+                  <Label>{tx("Plays")}</Label>
                   <Select value={String(play)} onValueChange={(v) => setPlay(Number(v))}>
                     <SelectTrigger className="w-44">
                       <SelectValue />
@@ -236,7 +235,7 @@ export function S75KeysPage() {
                 </div>
                 {play === 1 && (
                   <div className="grid gap-1.5">
-                    <Label htmlFor="loops">Times</Label>
+                    <Label htmlFor="loops">{tx("Times")}</Label>
                     <Input id="loops" type="number" min={1} max={255} className="w-20" value={loops} onChange={(e) => setLoops(Number(e.target.value))} />
                   </div>
                 )}
@@ -245,11 +244,9 @@ export function S75KeysPage() {
 
             <div className="flex gap-2">
               <Button disabled={busy} onClick={() => send(entry())}>
-                <Save /> Save
-              </Button>
+                <Save /> {tx("Save")} </Button>
               <Button variant="ghost" disabled={busy || !map.has(key)} onClick={() => send(null)}>
-                <RotateCcw /> Its own function
-              </Button>
+                <RotateCcw /> {tx("Its own function")} </Button>
             </div>
           </CardContent>
         </Card>

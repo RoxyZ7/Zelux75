@@ -140,7 +140,15 @@
   html, body, #root { background-color: transparent; }
 }
 
-.titlebar { background: linear-gradient(100deg, #26070d 0%, #18090c 65%, #0a0a0a 100%); border-color: rgb(255 0 51 / 24%); }
+.titlebar { background: linear-gradient(100deg, #26070d 0%, #18090c 65%, #0a0a0a 100%); border-color: rgb(255 0 51 / 24%); user-select: none; }
+.titlebar [data-tauri-drag-region] { cursor: move; }
 .titlebar-button { display: inline-flex; height: 100%; min-width: 42px; align-items: center; justify-content: center; gap: 6px; padding: 0 12px; color: #f8e9ec; transition: background-color 120ms ease, color 120ms ease; }
 .titlebar-button:hover { background: rgb(255 255 255 / 10%); }
 .titlebar-close:hover { background: #c42b43; color: white; }
+
+* { scrollbar-width: thin; scrollbar-color: #a51b38 #19090d; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: linear-gradient(180deg, #19090d, #0a0a0a); border-left: 1px solid rgb(255 0 51 / 20%); }
+::-webkit-scrollbar-thumb { background: linear-gradient(180deg, #ff1748, #7a0018); border: 2px solid #19090d; border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: linear-gradient(180deg, #ff496b, #b00028); }
+::-webkit-scrollbar-corner { background: #0a0a0a; }

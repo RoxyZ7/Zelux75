@@ -1,3 +1,4 @@
+import { tx } from "@/lib/locale";
 import { useEffect, useRef, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { toast } from "sonner";
@@ -70,7 +71,7 @@ export function AudioPage({ catalog }: { catalog: Catalog }) {
     api.presetsGet().then((p) => setMine(p.audio)).catch(() => {});
     const offs = [
       listen<AudioFrame>("audio-frame", (e) => setFrame(e.payload)),
-      listen<string>("audio-error", (e) => toast.error("Audio lighting", { description: friendly(e.payload) })),
+      listen<string>("audio-error", (e) => toast.error(tx("Audio lighting"), { description: friendly(e.payload) })),
       listen("audio-stopped", () => {
         setRunning(false);
         setFrame(null);
@@ -113,7 +114,7 @@ export function AudioPage({ catalog }: { catalog: Catalog }) {
         setFrame(null);
       }
     } catch (e) {
-      toast.error(on ? "Can't start audio lighting" : "Can't stop audio lighting", { description: friendly(e) });
+      toast.error(on ? tx("Can't start audio lighting") : tx("Can't stop audio lighting"), { description: friendly(e) });
     } finally {
       setStarting(false);
     }
@@ -131,7 +132,7 @@ export function AudioPage({ catalog }: { catalog: Catalog }) {
     <div className="grid gap-4 lg:grid-cols-[220px_1fr]">
       <Card className="self-start">
         <CardHeader>
-          <CardTitle>Mode</CardTitle>
+          <CardTitle>{tx("Mode")}</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-1">
           {MODES.map((m) => (
@@ -141,8 +142,8 @@ export function AudioPage({ catalog }: { catalog: Catalog }) {
               className="h-auto flex-col items-start gap-0.5 py-2 text-left whitespace-normal"
               onClick={() => set({ mode: m.id })}
             >
-              <span>{m.label}</span>
-              <span className="text-muted-foreground text-xs font-normal">{m.help}</span>
+              <span>{tx(m.label)}</span>
+              <span className="text-muted-foreground text-xs font-normal">{tx(m.help)}</span>
             </Button>
           ))}
         </CardContent>
@@ -153,19 +154,17 @@ export function AudioPage({ catalog }: { catalog: Catalog }) {
           <CardHeader className="flex flex-row items-start justify-between gap-4">
             <div className="grid gap-1.5">
               <CardTitle className="flex items-center gap-2">
-                <AudioLines className="size-5" /> The lights follow the computer's sound
-                {!running && (
-                  <Badge variant="outline" title="Not sent to the keyboard: turn it on to see it there">
-                    Preview
-                  </Badge>
+                <AudioLines className="size-5" /> {tx("The lights follow the computer's sound")} {!running && (
+                  <Badge variant="outline" title={tx("Not sent to the keyboard: turn it on to see it there")}>
+                    {tx("Preview")} </Badge>
                 )}
               </CardTitle>
-              <CardDescription>Whatever is playing, no microphone needed. Runs while this app is open.</CardDescription>
+              <CardDescription>{tx("Whatever is playing, no microphone needed. Runs while this app is open.")}</CardDescription>
             </div>
             <div className="flex items-center gap-2 text-sm">
-              <span className={cn(!running && "text-foreground font-medium")}>Off</span>
-              <Switch checked={running} disabled={starting} onCheckedChange={toggle} aria-label="Audio lighting" />
-              <span className={cn(running && "text-foreground font-medium")}>On</span>
+              <span className={cn(!running && "text-foreground font-medium")}>{tx("Off")}</span>
+              <Switch checked={running} disabled={starting} onCheckedChange={toggle} aria-label={tx("Audio lighting")} />
+              <span className={cn(running && "text-foreground font-medium")}>{tx("On")}</span>
             </div>
           </CardHeader>
           <CardContent className="grid gap-4">
@@ -179,7 +178,7 @@ export function AudioPage({ catalog }: { catalog: Catalog }) {
             />
             <Levels levels={frame?.levels ?? []} running={running} />
             <div className="flex flex-wrap items-center gap-3">
-              <Label>Listen to</Label>
+              <Label>{tx("Listen to")}</Label>
               <Select
                 value={settings.device ?? DEFAULT_DEVICE}
                 onValueChange={(v) => set({ device: v === DEFAULT_DEVICE ? null : v })}
@@ -189,7 +188,7 @@ export function AudioPage({ catalog }: { catalog: Catalog }) {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value={DEFAULT_DEVICE}>Windows default{devices.default ? ` (${devices.default})` : ""}</SelectItem>
+                  <SelectItem value={DEFAULT_DEVICE}>{tx("Windows default")}{devices.default ? ` (${devices.default})` : ""}</SelectItem>
                   {devices.devices.map((d) => (
                     <SelectItem key={d} value={d}>
                       {d}
@@ -201,11 +200,9 @@ export function AudioPage({ catalog }: { catalog: Catalog }) {
             {running && frame?.silent && (
               <Alert>
                 <VolumeX />
-                <AlertTitle>No sound on “{frame.device}”</AlertTitle>
+                <AlertTitle>{tx("No sound on “")}{frame.device}{tx("”")}</AlertTitle>
                 <AlertDescription>
-                  Play something, or pick the device your music actually plays on. With SteelSeries Sonar, music usually
-                  goes to “Sonar - Media”, and your headset or speakers carry everything.
-                </AlertDescription>
+                  {tx("Play something, or pick the device your music actually plays on. With SteelSeries Sonar, music usually goes to “Sonar - Media”, and your headset or speakers carry everything.")} </AlertDescription>
               </Alert>
             )}
           </CardContent>
@@ -215,7 +212,7 @@ export function AudioPage({ catalog }: { catalog: Catalog }) {
           <CardContent className="pt-6">
             <div className="grid gap-6 md:grid-cols-3">
               <Level
-                label="Gain"
+                label={tx("Gain")}
                 value={settings.gain}
                 min={0.2}
                 max={4}
@@ -224,7 +221,7 @@ export function AudioPage({ catalog }: { catalog: Catalog }) {
                 onChange={(v) => set({ gain: v })}
               />
               <Level
-                label="Smoothness"
+                label={tx("Smoothness")}
                 value={settings.smoothness}
                 min={0}
                 max={9}
@@ -233,7 +230,7 @@ export function AudioPage({ catalog }: { catalog: Catalog }) {
                 onChange={(v) => set({ smoothness: v })}
               />
               <Level
-                label="Brightness"
+                label={tx("Brightness")}
                 value={settings.brightness}
                 min={0.05}
                 max={1}
@@ -248,8 +245,8 @@ export function AudioPage({ catalog }: { catalog: Catalog }) {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between gap-4">
             <div className="grid gap-1.5">
-              <CardTitle className="text-base">Colours</CardTitle>
-              <CardDescription>Rainbow, or your own colours spread over the bands (1 to 7).</CardDescription>
+              <CardTitle className="text-base">{tx("Colours")}</CardTitle>
+              <CardDescription>{tx("Rainbow, or your own colours spread over the bands (1 to 7).")}</CardDescription>
             </div>
             <ToggleGroup
               type="single"
@@ -257,8 +254,8 @@ export function AudioPage({ catalog }: { catalog: Catalog }) {
               value={settings.colorful ? "rainbow" : "mine"}
               onValueChange={(v) => v && set({ colorful: v === "rainbow" })}
             >
-              <ToggleGroupItem value="rainbow">Rainbow</ToggleGroupItem>
-              <ToggleGroupItem value="mine">My colours</ToggleGroupItem>
+              <ToggleGroupItem value="rainbow">{tx("Rainbow")}</ToggleGroupItem>
+              <ToggleGroupItem value="mine">{tx("My colours")}</ToggleGroupItem>
             </ToggleGroup>
           </CardHeader>
           <CardContent className="grid gap-4">
@@ -267,7 +264,7 @@ export function AudioPage({ catalog }: { catalog: Catalog }) {
               <ColourPresets onPick={(colors) => set({ colors })} />
             </div>
             <PresetBar
-              title="My presets"
+              title={tx("My presets")}
               saves="these audio settings: mode, gain, smoothness and colours"
               items={mine.map((p) => ({
                 name: p.name,
@@ -280,10 +277,10 @@ export function AudioPage({ catalog }: { catalog: Catalog }) {
               onSave={async (name) => {
                 try {
                   setMine((await api.audioPresetSave(name, settings)).audio);
-                  toast.success(`Saved “${name.trim()}”`);
+                  toast.success(`${tx("Saved “")}${name.trim()}”`);
                   return true;
                 } catch (e) {
-                  toast.error("Can't save the preset", { description: friendly(e) });
+                  toast.error(tx("Can't save the preset"), { description: friendly(e) });
                   return false;
                 }
               }}
@@ -296,9 +293,7 @@ export function AudioPage({ catalog }: { catalog: Catalog }) {
 
         <p className="text-muted-foreground flex items-start gap-2 text-xs">
           <Info className="mt-0.5 size-3.5 shrink-0" />
-          Over 2.4G about 14 frames a second get through, over Bluetooth about 11. Nothing is stored on the keyboard: about 2 seconds after you
-          turn this off it goes back to its own effect.
-        </p>
+          {tx("Over 2.4G about 14 frames a second get through, over Bluetooth about 11. Nothing is stored on the keyboard: about 2 seconds after you turn this off it goes back to its own effect.")} </p>
       </div>
     </div>
   );

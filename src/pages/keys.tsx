@@ -1,3 +1,4 @@
+import { tx } from "@/lib/locale";
 import { useEffect, useMemo, useState } from "react";
 import { Ban, Check, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -38,10 +39,9 @@ export function KeysPage({ board, catalog, busy, run }: { board: Board; catalog:
       <Card>
         <CardHeader className="flex flex-row items-start justify-between gap-4">
           <div className="grid gap-1.5">
-            <CardTitle>Key mapping</CardTitle>
+            <CardTitle>{tx("Key mapping")}</CardTitle>
             <CardDescription>
-              Highlighted keys differ from the factory mapping. The Fn layer is what a key does while Fn is held.
-            </CardDescription>
+              {tx("Highlighted keys differ from the factory mapping. The Fn layer is what a key does while Fn is held.")} </CardDescription>
           </div>
           <ToggleGroup
             type="single"
@@ -54,8 +54,8 @@ export function KeysPage({ board, catalog, busy, run }: { board: Board; catalog:
               }
             }}
           >
-            <ToggleGroupItem value="0">Base layer</ToggleGroupItem>
-            <ToggleGroupItem value="1">Fn layer</ToggleGroupItem>
+            <ToggleGroupItem value="0">{tx("Base layer")}</ToggleGroupItem>
+            <ToggleGroupItem value="1">{tx("Fn layer")}</ToggleGroupItem>
           </ToggleGroup>
         </CardHeader>
         <CardContent>
@@ -91,44 +91,41 @@ export function KeysPage({ board, catalog, busy, run }: { board: Board; catalog:
       ) : selected.size > 1 ? (
         <Card>
           <CardContent className="flex flex-wrap items-center gap-3 pt-6">
-            <span className="text-sm">{selected.size} keys selected</span>
+            <span className="text-sm">{selected.size} {tx("keys selected")}</span>
             <div className="ml-auto flex gap-2">
               <Button
                 variant="outline"
                 disabled={busy}
                 onClick={() => run(`Disable ${selected.size} keys`, () => api.setKeys(layer, [...selected].map((i) => [i, [0, 0, 0, 0] as Entry])))}
               >
-                <Ban /> Disable
-              </Button>
+                <Ban /> {tx("Disable")} </Button>
               <Button variant="outline" disabled={busy} onClick={() => run(`Reset ${selected.size} keys`, () => api.resetKeys(layer, [...selected]))}>
-                <RotateCcw /> Reset to factory
-              </Button>
+                <RotateCcw /> {tx("Reset to factory")} </Button>
             </div>
           </CardContent>
         </Card>
       ) : (
         <Card>
-          <CardContent className="text-muted-foreground pt-6 text-sm">Select a key to change what it does.</CardContent>
+          <CardContent className="text-muted-foreground pt-6 text-sm">{tx("Select a key to change what it does.")}</CardContent>
         </Card>
       )}
 
       {changedKeys.length > 0 && (
         <Card>
           <CardHeader className="flex flex-row items-center justify-between">
-            <CardTitle className="text-base">Changed on the {layer ? "Fn" : "base"} layer</CardTitle>
+            <CardTitle className="text-base">{tx("Changed on the")} {layer ? "Fn" : "base"} {tx("layer")}</CardTitle>
             <Button
               variant="ghost"
               size="sm"
               disabled={busy}
               onClick={() => run("Reset layer", () => api.resetKeys(layer, changedKeys.map((k) => k.index)))}
             >
-              <RotateCcw /> Reset all
-            </Button>
+              <RotateCcw /> {tx("Reset all")} </Button>
           </CardHeader>
           <CardContent className="flex flex-wrap gap-2">
             {changedKeys.map((k) => (
               <Badge key={k.index} variant="secondary" className="cursor-pointer" onClick={() => setSelected(new Set([k.index]))}>
-                {k.label} → {describeEntry(entries[k.index], catalog, board.macros).text}
+                {k.label} {tx("→")} {describeEntry(entries[k.index], catalog, board.macros).text}
               </Badge>
             ))}
           </CardContent>
@@ -192,29 +189,27 @@ function KeyEditor(props: {
             {label}
           </CardTitle>
           <CardDescription>
-            Now: <span className="text-foreground">{now.text}</span>
-            {!isFactory && <> · factory: {fac.text}</>}
+            {tx("Now:")} <span className="text-foreground">{now.text}</span>
+            {!isFactory && <> {tx("· factory:")} {fac.text}</>}
           </CardDescription>
         </div>
         <div className="flex gap-2">
           <Button variant="outline" size="sm" disabled={busy || now.kind === "none"} onClick={() => run(`Disable ${label}`, () => api.setKeys(layer, [[index, [0, 0, 0, 0]]]))}>
-            <Ban /> Disable
-          </Button>
+            <Ban /> {tx("Disable")} </Button>
           <Button variant="outline" size="sm" disabled={busy || isFactory} onClick={() => run(`Reset ${label}`, () => api.resetKeys(layer, [index]))}>
-            <RotateCcw /> Factory
-          </Button>
+            <RotateCcw /> {tx("Factory")} </Button>
         </div>
       </CardHeader>
       <CardContent>
         <Tabs value={kind} onValueChange={(v) => setKind(v as Kind)}>
           <TabsList>
-            <TabsTrigger value="key">Key</TabsTrigger>
-            <TabsTrigger value="modifier">Modifier</TabsTrigger>
-            <TabsTrigger value="macro">Macro</TabsTrigger>
+            <TabsTrigger value="key">{tx("Key")}</TabsTrigger>
+            <TabsTrigger value="modifier">{tx("Modifier")}</TabsTrigger>
+            <TabsTrigger value="macro">{tx("Macro")}</TabsTrigger>
           </TabsList>
           <TabsContent value="key" className="grid gap-4 pt-3">
             <div className="grid gap-2">
-              <Label>Sends</Label>
+              <Label>{tx("Sends")}</Label>
               <Select value={String(usage)} onValueChange={(v) => setUsage(Number(v))}>
                 <SelectTrigger className="w-60">
                   <SelectValue />
@@ -229,7 +224,7 @@ function KeyEditor(props: {
               </Select>
             </div>
             <div className="grid gap-2">
-              <Label>Together with (optional)</Label>
+              <Label>{tx("Together with (optional)")}</Label>
               <ToggleGroup type="multiple" variant="outline" value={mods} onValueChange={setMods} className="flex-wrap justify-start">
                 {catalog.modifiers.map(([n, l]) => (
                   <ToggleGroupItem key={n} value={n} size="sm">
@@ -240,7 +235,7 @@ function KeyEditor(props: {
             </div>
           </TabsContent>
           <TabsContent value="modifier" className="grid gap-2 pt-3">
-            <Label>Acts as</Label>
+            <Label>{tx("Acts as")}</Label>
             <Select value={modifier} onValueChange={setModifier}>
               <SelectTrigger className="w-60">
                 <SelectValue />
@@ -256,11 +251,11 @@ function KeyEditor(props: {
           </TabsContent>
           <TabsContent value="macro" className="grid gap-4 pt-3">
             {board.macros.length === 0 ? (
-              <p className="text-muted-foreground text-sm">No macros on the keyboard yet. Create one on the Macros page.</p>
+              <p className="text-muted-foreground text-sm">{tx("No macros on the keyboard yet. Create one on the Macros page.")}</p>
             ) : (
               <div className="flex flex-wrap items-end gap-4">
                 <div className="grid gap-2">
-                  <Label>Macro</Label>
+                  <Label>{tx("Macro")}</Label>
                   <Select value={String(macro)} onValueChange={(v) => setMacro(Number(v))}>
                     <SelectTrigger className="w-52">
                       <SelectValue />
@@ -275,21 +270,21 @@ function KeyEditor(props: {
                   </Select>
                 </div>
                 <div className="grid gap-2">
-                  <Label>Runs</Label>
+                  <Label>{tx("Runs")}</Label>
                   <Select value={String(mode)} onValueChange={(v) => setMode(Number(v))}>
                     <SelectTrigger className="w-48">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="1">a number of times</SelectItem>
-                      <SelectItem value="2">while held</SelectItem>
-                      <SelectItem value="4">until a key is pressed</SelectItem>
+                      <SelectItem value="1">{tx("a number of times")}</SelectItem>
+                      <SelectItem value="2">{tx("while held")}</SelectItem>
+                      <SelectItem value="4">{tx("until a key is pressed")}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
                 {mode === 1 && (
                   <div className="grid gap-2">
-                    <Label htmlFor="count">Times</Label>
+                    <Label htmlFor="count">{tx("Times")}</Label>
                     <Input id="count" type="number" min={1} max={255} value={count} onChange={(e) => setCount(Number(e.target.value))} className="w-24" />
                   </div>
                 )}
@@ -298,13 +293,12 @@ function KeyEditor(props: {
           </TabsContent>
         </Tabs>
         <div className="mt-6 flex items-center justify-end gap-3">
-          {target && <span className="text-muted-foreground text-sm">Will send: {preview}</span>}
+          {target && <span className="text-muted-foreground text-sm">{tx("Will send:")} {preview}</span>}
           <Button
             disabled={busy || !target || sameEntry(target, entry)}
             onClick={() => target && run(`${label} → ${preview}`, () => api.setKeys(layer, [[index, target]]))}
           >
-            <Check /> Apply
-          </Button>
+            <Check /> {tx("Apply")} </Button>
         </div>
       </CardContent>
     </Card>

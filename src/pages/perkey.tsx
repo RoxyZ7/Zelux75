@@ -1,3 +1,4 @@
+import { tx } from "@/lib/locale";
 import { useEffect, useMemo, useState } from "react";
 import { Eraser, PaintBucket, Paintbrush, Undo2, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -75,13 +76,11 @@ export function PerKeyPage({ board, catalog, busy, run }: { board: Board; catalo
       <Card>
         <CardHeader className="flex flex-row items-start justify-between gap-4">
           <div className="grid gap-1.5">
-            <CardTitle>Per-key colours</CardTitle>
+            <CardTitle>{tx("Per-key colours")}</CardTitle>
             <CardDescription>
-              Select keys (hold and drag over several, Ctrl/Shift to add more, Ctrl+A for all, Esc to clear), paint them,
-              then apply. Applying switches the keyboard to the per-key effect.
-            </CardDescription>
+              {tx("Select keys (hold and drag over several, Ctrl/Shift to add more, Ctrl+A for all, Esc to clear), paint them, then apply. Applying switches the keyboard to the per-key effect.")} </CardDescription>
           </div>
-          {dirty && <Badge variant="secondary">Not applied yet</Badge>}
+          {dirty && <Badge variant="secondary">{tx("Not applied yet")}</Badge>}
         </CardHeader>
         <CardContent className="grid gap-4">
           <Keyboard
@@ -94,10 +93,9 @@ export function PerKeyPage({ board, catalog, busy, run }: { board: Board; catalo
             }}
           />
           <div className="flex flex-wrap items-center gap-2 text-sm">
-            <span className="text-muted-foreground mr-1">Select:</span>
+            <span className="text-muted-foreground mr-1">{tx("Select:")}</span>
             <Button size="sm" variant="outline" onClick={() => setSelected(new Set(keys.map((k) => k.index)))}>
-              All
-            </Button>
+              {tx("All")} </Button>
             {GROUPS.map(([label, names]) => (
               <Button
                 key={label}
@@ -109,16 +107,15 @@ export function PerKeyPage({ board, catalog, busy, run }: { board: Board; catalo
               </Button>
             ))}
             <Button size="sm" variant="ghost" disabled={selected.size === 0} onClick={() => setSelected(new Set())}>
-              Clear selection
-            </Button>
-            <span className="text-muted-foreground ml-auto">{selected.size} selected</span>
+              {tx("Clear selection")} </Button>
+            <span className="text-muted-foreground ml-auto">{selected.size} {tx("selected")}</span>
           </div>
         </CardContent>
       </Card>
 
       <Card>
         <CardContent className="flex flex-wrap items-center gap-3 pt-6">
-          <ColourInput value={colour} onChange={setColour} label="Colour" />
+          <ColourInput value={colour} onChange={setColour} label={tx("Colour")} />
           <div className="flex gap-1.5">
             {SWATCHES.map((s) => (
               <button
@@ -132,14 +129,11 @@ export function PerKeyPage({ board, catalog, busy, run }: { board: Board; catalo
           </div>
           <div className="ml-auto flex flex-wrap gap-2">
             <Button variant="secondary" disabled={selected.size === 0} onClick={() => paint(fromHex(colour), selected)}>
-              <Paintbrush /> Paint selected
-            </Button>
+              <Paintbrush /> {tx("Paint selected")} </Button>
             <Button variant="outline" disabled={selected.size === 0} onClick={() => paint([0, 0, 0], selected)}>
-              <Eraser /> Turn off
-            </Button>
+              <Eraser /> {tx("Turn off")} </Button>
             <Button variant="outline" onClick={() => paint(fromHex(colour), keys.map((k) => k.index))}>
-              <PaintBucket /> Fill all
-            </Button>
+              <PaintBucket /> {tx("Fill all")} </Button>
           </div>
         </CardContent>
       </Card>
@@ -147,7 +141,7 @@ export function PerKeyPage({ board, catalog, busy, run }: { board: Board; catalo
       <Card>
         <CardContent className="pt-6">
           <PresetBar
-            title="My layouts"
+            title={tx("My layouts")}
             saves="the colours of every key as they are in the editor now (also changes you haven't applied)"
             items={mine.map((p) => ({
               name: p.name,
@@ -158,16 +152,16 @@ export function PerKeyPage({ board, catalog, busy, run }: { board: Board; catalo
               const p = mine.find((x) => x.name === name);
               if (p) {
                 setDraft(p.colors);
-                toast.info(`Loaded “${name}”`, { description: "Click “Apply to keyboard” to send it." });
+                toast.info(`${tx("Loaded “")}${name}”`, { description: tx("Click “Apply to keyboard” to send it.") });
               }
             }}
             onSave={async (name) => {
               try {
                 setMine((await api.perkeyPresetSave(name, draft)).perkey);
-                toast.success(`Saved “${name.trim()}”`);
+                toast.success(`${tx("Saved “")}${name.trim()}”`);
                 return true;
               } catch (e) {
-                toast.error("Can't save the layout", { description: friendly(e) });
+                toast.error(tx("Can't save the layout"), { description: friendly(e) });
                 return false;
               }
             }}
@@ -183,24 +177,20 @@ export function PerKeyPage({ board, catalog, busy, run }: { board: Board; catalo
         <div className="bg-background/95 border-primary/40 sticky bottom-0 z-10 flex flex-wrap items-center gap-3 rounded-lg border px-4 py-3 shadow-lg backdrop-blur">
           <span className="bg-primary size-2 rounded-full" />
           <span className="text-sm">
-            {changed} {changed === 1 ? "key" : "keys"} changed, not on the keyboard yet
-          </span>
+            {changed} {changed === 1 ? "key" : "keys"} {tx("changed, not on the keyboard yet")} </span>
           <div className="ml-auto flex gap-2">
             <Button variant="ghost" disabled={busy} onClick={() => setDraft(board.custom)}>
-              <Undo2 /> Discard
-            </Button>
+              <Undo2 /> {tx("Discard")} </Button>
             <Button disabled={busy} onClick={() => run("Per-key colours", () => api.setCustom(draft))}>
-              <Upload /> Apply to keyboard
-            </Button>
+              <Upload /> {tx("Apply to keyboard")} </Button>
           </div>
         </div>
       ) : (
         board.active_effect !== 32 && (
           <div className="flex items-center justify-end gap-3">
-            <span className="text-muted-foreground text-sm">The keyboard is on another effect.</span>
+            <span className="text-muted-foreground text-sm">{tx("The keyboard is on another effect.")}</span>
             <Button disabled={busy} onClick={() => run("Per-key colours", () => api.setCustom(draft))}>
-              <Upload /> Show these colours
-            </Button>
+              <Upload /> {tx("Show these colours")} </Button>
           </div>
         )
       )}

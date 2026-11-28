@@ -1,3 +1,4 @@
+import { tx } from "@/lib/locale";
 import { useEffect, useRef, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { toast } from "sonner";
@@ -105,7 +106,7 @@ export function AnimationsPage({ catalog }: { catalog: Catalog }) {
         setState(e.payload);
         if (!e.payload.running) setFrame(null);
       }),
-      listen<string>("anim-error", (e) => toast.error("Animation", { description: friendly(e.payload) })),
+      listen<string>("anim-error", (e) => toast.error(tx("Animation"), { description: friendly(e.payload) })),
     ];
     return () => offs.forEach((p) => p.then((off) => off()));
   }, []);
@@ -134,7 +135,7 @@ export function AnimationsPage({ catalog }: { catalog: Catalog }) {
       setState(on ? await api.animStart(s) : await api.animStop());
       if (!on) setFrame(null);
     } catch (e) {
-      toast.error(on ? "Can't start the animation" : "Can't stop the animation", { description: friendly(e) });
+      toast.error(on ? tx("Can't start the animation") : tx("Can't stop the animation"), { description: friendly(e) });
     } finally {
       setBusy(false);
     }
@@ -142,8 +143,8 @@ export function AnimationsPage({ catalog }: { catalog: Catalog }) {
 
   const chooseImage = async () => {
     const path = await open({
-      title: "Choose a GIF or picture",
-      filters: [{ name: "Images", extensions: ["gif", "png", "jpg", "jpeg", "webp"] }],
+      title: tx("Choose a GIF or picture"),
+      filters: [{ name: tx("Images"), extensions: ["gif", "png", "jpg", "jpeg", "webp"] }],
     });
     if (typeof path !== "string") return;
     setImporting(true);
@@ -153,7 +154,7 @@ export function AnimationsPage({ catalog }: { catalog: Catalog }) {
       setImageColors(i.colors);
       set({ kind: "image", image: i.path });
     } catch (e) {
-      toast.error("Can't use that picture", { description: friendly(e) });
+      toast.error(tx("Can't use that picture"), { description: friendly(e) });
     } finally {
       setImporting(false);
     }
@@ -183,7 +184,7 @@ export function AnimationsPage({ catalog }: { catalog: Catalog }) {
             key={k.id}
             type="button"
             disabled={k.soon}
-            title={k.help}
+            title={tx(k.help)}
             onClick={() => choose(k.id)}
             className={cn(
               "bg-card hover:border-primary/50 grid gap-1.5 rounded-lg border p-2 text-left transition-colors disabled:opacity-50",
@@ -192,11 +193,10 @@ export function AnimationsPage({ catalog }: { catalog: Catalog }) {
           >
             <MiniKeyboard keys={catalog.keys} colours={new Map(previews[i] ?? [])} className="w-full" />
             <span className="flex items-center gap-1.5 text-sm font-medium">
-              {k.label}
+              {tx(k.label)}
               {k.soon && (
                 <Badge variant="outline" className="text-[10px]">
-                  Soon
-                </Badge>
+                  {tx("Soon")} </Badge>
               )}
             </span>
           </button>
@@ -208,24 +208,22 @@ export function AnimationsPage({ catalog }: { catalog: Catalog }) {
           <CardHeader className="flex flex-row items-start justify-between gap-4">
             <div className="grid gap-1.5">
               <CardTitle className="flex items-center gap-2">
-                <Sparkles className="size-5" /> {isImage ? "Your picture, on the keys" : "Your colours, animated"}
+                <Sparkles className="size-5" /> {isImage ? tx("Your picture, on the keys") : tx("Your colours, animated")}
                 {!state.running && (
-                  <Badge variant="outline" title="Not sent to the keyboard: turn it on to see it there">
-                    Preview
-                  </Badge>
+                  <Badge variant="outline" title={tx("Not sent to the keyboard: turn it on to see it there")}>
+                    {tx("Preview")} </Badge>
                 )}
                 {frame?.paused && (
                   <Badge variant="outline" className="gap-1">
-                    <Moon className="size-3" /> paused while idle
-                  </Badge>
+                    <Moon className="size-3" /> {tx("paused while idle")} </Badge>
                 )}
               </CardTitle>
-              <CardDescription>Streamed from this app, so it shows while Zelux75 runs (also from the tray).</CardDescription>
+              <CardDescription>{tx("Streamed from this app, so it shows while Zelux75 runs (also from the tray).")}</CardDescription>
             </div>
             <div className="flex items-center gap-2 text-sm">
-              <span className={cn(!state.running && "text-foreground font-medium")}>Off</span>
-              <Switch checked={state.running} disabled={busy} onCheckedChange={toggle} aria-label="Animation" />
-              <span className={cn(state.running && "text-foreground font-medium")}>On</span>
+              <span className={cn(!state.running && "text-foreground font-medium")}>{tx("Off")}</span>
+              <Switch checked={state.running} disabled={busy} onCheckedChange={toggle} aria-label={tx("Animation")} />
+              <span className={cn(state.running && "text-foreground font-medium")}>{tx("On")}</span>
             </div>
           </CardHeader>
           <CardContent>
@@ -243,24 +241,20 @@ export function AnimationsPage({ catalog }: { catalog: Catalog }) {
         <Card>
           {isCustom ? (
             <CardHeader>
-              <CardTitle className="text-base">Your frames</CardTitle>
+              <CardTitle className="text-base">{tx("Your frames")}</CardTitle>
               <CardDescription>
-                Paint each frame, set how long it shows and how long it fades into the next. The preview above plays it; Speed
-                makes the whole loop faster or slower. Up to 60 frames.
-              </CardDescription>
+                {tx("Paint each frame, set how long it shows and how long it fades into the next. The preview above plays it; Speed makes the whole loop faster or slower. Up to 60 frames.")} </CardDescription>
             </CardHeader>
           ) : isImage ? (
             <CardHeader>
-              <CardTitle className="text-base">Picture</CardTitle>
+              <CardTitle className="text-base">{tx("Picture")}</CardTitle>
               <CardDescription>
-                A GIF plays with its own timing; a still picture just shows. Bold, simple images look best: the keyboard
-                is only about 16 keys wide.
-              </CardDescription>
+                {tx("A GIF plays with its own timing; a still picture just shows. Bold, simple images look best: the keyboard is only about 16 keys wide.")} </CardDescription>
             </CardHeader>
           ) : (
             <CardHeader>
-              <CardTitle className="text-base">Colours</CardTitle>
-              <CardDescription>Up to {MAX_COLOURS}. The animation blends from one to the next.</CardDescription>
+              <CardTitle className="text-base">{tx("Colours")}</CardTitle>
+              <CardDescription>{tx("Up to")} {MAX_COLOURS}{tx(". The animation blends from one to the next.")}</CardDescription>
             </CardHeader>
           )}
           <CardContent className="grid gap-4">
@@ -271,7 +265,7 @@ export function AnimationsPage({ catalog }: { catalog: Catalog }) {
                 <div className="flex flex-wrap items-center gap-3">
                   <Button variant="outline" onClick={chooseImage} disabled={importing}>
                     {importing ? <Loader2 className="animate-spin" /> : <ImageIcon />}
-                    {s.image ? "Choose another" : "Choose a GIF or picture"}
+                    {s.image ? tx("Choose another") : tx("Choose a GIF or picture")}
                   </Button>
                   {s.image ? (
                     <span className="text-sm">
@@ -279,24 +273,24 @@ export function AnimationsPage({ catalog }: { catalog: Catalog }) {
                       {info?.path === s.image && (
                         <span className="text-muted-foreground">
                           {" "}
-                          · {info.frames === 1 ? "still picture" : `${info.frames} frames, ${info.seconds.toFixed(1)} s`}
+                          {tx("·")} {info.frames === 1 ? tx("still picture") : `${info.frames} ${tx("frames,")} ${info.seconds.toFixed(1)} ${tx("s")}`}
                         </span>
                       )}
                     </span>
                   ) : (
-                    <span className="text-muted-foreground text-sm">No picture yet.</span>
+                    <span className="text-muted-foreground text-sm">{tx("No picture yet.")}</span>
                   )}
                 </div>
                 <div className="grid gap-2">
-                  <Label>Fit</Label>
+                  <Label>{tx("Fit")}</Label>
                   <ToggleGroup type="single" variant="outline" value={s.fit} onValueChange={(v) => v && set({ fit: v as ImageFit })} className="justify-start">
                     {FITS.map((f) => (
-                      <ToggleGroupItem key={f.id} value={f.id} title={f.help}>
-                        {f.label}
+                      <ToggleGroupItem key={f.id} value={f.id} title={tx(f.help)}>
+                        {tx(f.label)}
                       </ToggleGroupItem>
                     ))}
                   </ToggleGroup>
-                  <p className="text-muted-foreground text-xs">{FITS.find((f) => f.id === s.fit)?.help}.</p>
+                  <p className="text-muted-foreground text-xs">{tx(FITS.find((f) => f.id === s.fit)?.help ?? "")}{tx(".")}</p>
                 </div>
               </>
             ) : (
@@ -306,7 +300,7 @@ export function AnimationsPage({ catalog }: { catalog: Catalog }) {
               </>
             )}
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-muted-foreground text-sm">Ready-made:</span>
+              <span className="text-muted-foreground text-sm">{tx("Ready-made:")}</span>
               {ready.map((p) => (
                 <Button key={p.name} size="sm" variant="outline" className="gap-2" onClick={() => set({ ...p.settings, image: s.image, fit: s.fit, frames: s.frames })}>
                   <span className="flex">
@@ -314,12 +308,12 @@ export function AnimationsPage({ catalog }: { catalog: Catalog }) {
                       <span key={i} className="-ml-1 size-3 rounded-full border border-black/40 first:ml-0" style={{ background: toHex(c) }} />
                     ))}
                   </span>
-                  {p.name}
+                  {tx(p.name)}
                 </Button>
               ))}
             </div>
             <PresetBar
-              title="My presets"
+              title={tx("My presets")}
               saves="this animation: its type, colours or picture, speed, brightness and direction"
               items={mine.map((p) => ({ name: p.name, swatch: (p.swatch?.length ? p.swatch : p.settings.colors).map(toHex) }))}
               onLoad={(name) => {
@@ -332,10 +326,10 @@ export function AnimationsPage({ catalog }: { catalog: Catalog }) {
               onSave={async (name) => {
                 try {
                   setMine((await api.animPresetSave(name, s, isImage ? (imageColors.length ? imageColors : s.colors) : s.colors)).animations);
-                  toast.success(`Saved “${name.trim()}”`);
+                  toast.success(`${tx("Saved “")}${name.trim()}”`);
                   return true;
                 } catch (e) {
-                  toast.error("Can't save the preset", { description: friendly(e) });
+                  toast.error(tx("Can't save the preset"), { description: friendly(e) });
                   return false;
                 }
               }}
@@ -348,9 +342,9 @@ export function AnimationsPage({ catalog }: { catalog: Catalog }) {
 
         <Card>
           <CardContent className="grid gap-6 pt-6 md:grid-cols-2">
-            <Level label="Speed" value={s.speed} min={0.1} max={3} step={0.1} text={`${s.speed.toFixed(1)}×`} onChange={(v) => set({ speed: v })} />
+            <Level label={tx("Speed")} value={s.speed} min={0.1} max={3} step={0.1} text={`${s.speed.toFixed(1)}×`} onChange={(v) => set({ speed: v })} />
             <Level
-              label="Brightness"
+              label={tx("Brightness")}
               value={s.brightness}
               min={0.05}
               max={1}
@@ -359,7 +353,7 @@ export function AnimationsPage({ catalog }: { catalog: Catalog }) {
               onChange={(v) => set({ brightness: v })}
             />
             <div className={cn("grid gap-3", !usesDirection && "pointer-events-none opacity-40")}>
-              <Label>Direction</Label>
+              <Label>{tx("Direction")}</Label>
               <ToggleGroup type="single" variant="outline" value={s.direction} onValueChange={(v) => v && set({ direction: v as AnimDirection })} className="justify-start">
                 {DIRECTIONS.map((d) => (
                   <ToggleGroupItem key={d.id} value={d.id} aria-label={d.id}>
@@ -373,11 +367,7 @@ export function AnimationsPage({ catalog }: { catalog: Catalog }) {
 
         <p className="text-muted-foreground flex items-start gap-2 text-xs">
           <Info className="mt-0.5 size-3.5 shrink-0" />
-          The keyboard can't store animations like these: its own multicolour effects use a fixed rainbow. So this
-          streams about 14 frames a second (about 11 over Bluetooth), pauses when the computer is idle (see Device → App), and the keyboard shows
-          its own effect again about 2 seconds after the app stops. Over 2.4G and Bluetooth a frame holds about 11
-          colours, so pictures show with fewer shades; over the USB cable every key gets its own colour.
-        </p>
+          {tx("The keyboard can't store animations like these: its own multicolour effects use a fixed rainbow. So this streams about 14 frames a second (about 11 over Bluetooth), pauses when the computer is idle (see Device → App), and the keyboard shows its own effect again about 2 seconds after the app stops. Over 2.4G and Bluetooth a frame holds about 11 colours, so pictures show with fewer shades; over the USB cable every key gets its own colour.")} </p>
       </div>
     </div>
   );

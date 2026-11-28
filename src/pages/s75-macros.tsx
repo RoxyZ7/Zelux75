@@ -1,3 +1,4 @@
+import { tx } from "@/lib/locale";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Plus, Save, Trash2 } from "lucide-react";
@@ -110,9 +111,9 @@ export function S75MacrosPage() {
       const saved = await api.s75SetMacros(list);
       setState({ ...state, saved });
       setList(saved.macros);
-      toast.success("Macros saved on the keyboard");
+      toast.success(tx("Macros saved on the keyboard"));
     } catch (e) {
-      toast.error("Can't save the macros", { description: friendly(e) });
+      toast.error(tx("Can't save the macros"), { description: friendly(e) });
     } finally {
       setBusy(false);
     }
@@ -124,8 +125,8 @@ export function S75MacrosPage() {
       <div className="grid gap-4 md:grid-cols-[220px_1fr]">
         <Card className="self-start">
           <CardHeader>
-            <CardTitle className="text-base">Macros</CardTitle>
-            <CardDescription>Assign them to keys on the Keys page.</CardDescription>
+            <CardTitle className="text-base">{tx("Macros")}</CardTitle>
+            <CardDescription>{tx("Assign them to keys on the Keys page.")}</CardDescription>
           </CardHeader>
           <CardContent className="grid gap-1">
             {list.map((x, i) => (
@@ -142,8 +143,7 @@ export function S75MacrosPage() {
                 setCur(list.length);
               }}
             >
-              <Plus /> New macro
-            </Button>
+              <Plus /> {tx("New macro")} </Button>
           </CardContent>
         </Card>
 
@@ -152,12 +152,12 @@ export function S75MacrosPage() {
             <CardContent className="grid gap-4 pt-6">
               <div className="flex items-end gap-2">
                 <div className="grid flex-1 gap-1.5">
-                  <Label htmlFor="macro-name">Name</Label>
+                  <Label htmlFor="macro-name">{tx("Name")}</Label>
                   <Input id="macro-name" value={m.name} maxLength={40} onChange={(e) => edit({ name: e.target.value })} />
                 </div>
                 <Button
                   variant="ghost"
-                  title="Delete this macro (keys using later macros move up one)"
+                  title={tx("Delete this macro (keys using later macros move up one)")}
                   onClick={() => {
                     setList(list.filter((_, i) => i !== cur));
                     setCur(Math.max(0, cur - 1));
@@ -167,7 +167,7 @@ export function S75MacrosPage() {
                 </Button>
               </div>
               <div className="grid gap-1.5">
-                <Label htmlFor="macro-steps">Steps, one per line</Label>
+                <Label htmlFor="macro-steps">{tx("Steps, one per line")}</Label>
                 <Textarea
                   id="macro-steps"
                   rows={8}
@@ -185,7 +185,7 @@ export function S75MacrosPage() {
           </Card>
         ) : (
           <Card>
-            <CardContent className="text-muted-foreground pt-6 text-sm">No macros yet. Make one with New macro.</CardContent>
+            <CardContent className="text-muted-foreground pt-6 text-sm">{tx("No macros yet. Make one with New macro.")}</CardContent>
           </Card>
         )}
       </div>
@@ -193,8 +193,7 @@ export function S75MacrosPage() {
       <div className={cn("flex items-center gap-3 rounded-lg border px-4 py-3", dirty && "border-primary/40 sticky bottom-0 bg-background/95 shadow-lg backdrop-blur")}>
         <span className="text-sm">{dirty ? "Changes not on the keyboard yet." : "The keyboard stores all macros together."}</span>
         <Button className="ml-auto" disabled={busy || !dirty} onClick={save}>
-          <Save /> Save to keyboard
-        </Button>
+          <Save /> {tx("Save to keyboard")} </Button>
       </div>
     </div>
   );

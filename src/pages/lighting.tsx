@@ -1,3 +1,4 @@
+import { tx } from "@/lib/locale";
 import { useEffect, useState } from "react";
 import { Palette, RotateCcw, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -20,8 +21,8 @@ export function LightingPage({ board, catalog, busy, run }: { board: Board; cata
     <div className="grid gap-4">
       <Card>
         <CardHeader>
-          <CardTitle>Effect</CardTitle>
-          <CardDescription>Click an effect to switch the keyboard to it.</CardDescription>
+          <CardTitle>{tx("Effect")}</CardTitle>
+          <CardDescription>{tx("Click an effect to switch the keyboard to it.")}</CardDescription>
         </CardHeader>
         <CardContent className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">
           {board.effects.map((e) => (
@@ -36,7 +37,7 @@ export function LightingPage({ board, catalog, busy, run }: { board: Board; cata
               }}
             >
               <EffectSwatch e={e} />
-              {e.label}
+              {tx(e.label)}
             </Button>
           ))}
         </CardContent>
@@ -45,8 +46,7 @@ export function LightingPage({ board, catalog, busy, run }: { board: Board; cata
       {fx && fx.name === "custom" && (
         <Card>
           <CardContent className="text-muted-foreground flex items-center gap-2 py-6 text-sm">
-            <Sparkles className="size-4" /> The per-key effect shows the colours from the Per-key page.
-          </CardContent>
+            <Sparkles className="size-4" /> {tx("The per-key effect shows the colours from the Per-key page.")} </CardContent>
         </Card>
       )}
 
@@ -82,12 +82,12 @@ function EffectSettings({ fx, catalog, busy, run }: { fx: EffectView; catalog: C
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{fx.label}</CardTitle>
-        <CardDescription>Changes are written to the keyboard as you make them.</CardDescription>
+        <CardTitle>{tx(fx.label)}</CardTitle>
+        <CardDescription>{tx("Changes are written to the keyboard as you make them.")}</CardDescription>
       </CardHeader>
       <CardContent className="grid gap-6">
         <Level
-          label="Brightness"
+          label={tx("Brightness")}
           value={brightness}
           max={9}
           disabled={busy}
@@ -96,7 +96,7 @@ function EffectSettings({ fx, catalog, busy, run }: { fx: EffectView; catalog: C
         />
         {fx.speed && (
           <Level
-            label="Speed"
+            label={tx("Speed")}
             value={speed}
             max={4}
             disabled={busy}
@@ -108,11 +108,10 @@ function EffectSettings({ fx, catalog, busy, run }: { fx: EffectView; catalog: C
         {fx.color && fx.palette && (
           <div className="grid gap-3">
             <div className="flex items-center justify-between">
-              <span className="text-sm font-medium">Colour</span>
+              <span className="text-sm font-medium">{tx("Colour")}</span>
               {!factory && (
                 <Badge variant="secondary" className="gap-1">
-                  <Palette className="size-3" /> custom colours
-                </Badge>
+                  <Palette className="size-3" /> {tx("custom colours")} </Badge>
               )}
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -130,7 +129,7 @@ function EffectSettings({ fx, catalog, busy, run }: { fx: EffectView; catalog: C
                 />
               ))}
               <button
-                title="multicolour"
+                title={tx("multicolour")}
                 disabled={busy}
                 onClick={() => run("Colour: multicolour", () => api.setEffect({ hw: fx.hw, color: MULTI }))}
                 className={cn(
@@ -140,22 +139,19 @@ function EffectSettings({ fx, catalog, busy, run }: { fx: EffectView; catalog: C
               />
             </div>
             <div className="flex flex-wrap items-center gap-3">
-              <ColourInput value={picked} onChange={setPicked} label="Any colour" />
+              <ColourInput value={picked} onChange={setPicked} label={tx("Any colour")} />
               <Button
                 variant="secondary"
                 disabled={busy}
                 onClick={() => run(`Colour ${picked}`, () => api.setEffect({ hw: fx.hw, rgb: fromHex(picked) }))}
               >
-                Use this colour
-              </Button>
+                {tx("Use this colour")} </Button>
               {!factory && (
                 <Button variant="ghost" disabled={busy} onClick={() => run("Factory colours", () => api.resetPalette(fx.hw))}>
-                  <RotateCcw /> Factory colours
-                </Button>
+                  <RotateCcw /> {tx("Factory colours")} </Button>
               )}
               <span className="text-muted-foreground text-xs">
-                Replaces {slot.color === MULTI ? "the first" : "the selected"} colour of this effect with any colour.
-              </span>
+                {tx("Replaces")} {slot.color === MULTI ? "the first" : "the selected"} {tx("colour of this effect with any colour.")} </span>
             </div>
           </div>
         )}
@@ -177,7 +173,7 @@ function Level(props: {
       <div className="flex items-center justify-between text-sm">
         <span className="font-medium">{props.label}</span>
         <span className="text-muted-foreground tabular-nums">
-          {props.value} / {props.max}
+          {props.value} {tx("/")} {props.max}
         </span>
       </div>
       <Slider

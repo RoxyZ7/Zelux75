@@ -1,3 +1,4 @@
+import { tx } from "@/lib/locale";
 import { useState } from "react";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -34,29 +35,27 @@ export function MacrosPage({ board, catalog, busy, run }: { board: Board; catalo
       <Card>
         <CardHeader className="flex flex-row items-start justify-between gap-4">
           <div className="grid gap-1.5">
-            <CardTitle>Macros</CardTitle>
+            <CardTitle>{tx("Macros")}</CardTitle>
             <CardDescription>
-              Stored on the keyboard: they run even without this app. Text is typed for the {catalog.layout} layout.
-            </CardDescription>
+              {tx("Stored on the keyboard: they run even without this app. Text is typed for the")} {catalog.layout} {tx("layout.")} </CardDescription>
           </div>
           <Button disabled={busy} onClick={() => setEditing({ name: "" })}>
-            <Plus /> New macro
-          </Button>
+            <Plus /> {tx("New macro")} </Button>
         </CardHeader>
         <CardContent className="grid gap-3">
-          {board.macros.length === 0 && <p className="text-muted-foreground text-sm">No macros stored.</p>}
+          {board.macros.length === 0 && <p className="text-muted-foreground text-sm">{tx("No macros stored.")}</p>}
           {board.macros.map((m, i) => {
             const keys = users(i);
             return (
               <div key={i} className="grid gap-2 rounded-lg border p-3">
                 <div className="flex items-center gap-2">
                   <span className="font-medium">{m.name}</span>
-                  {keys.length ? keys.map((k) => <Badge key={k}>{k}</Badge>) : <Badge variant="outline">not assigned</Badge>}
-                  <span className="text-muted-foreground ml-auto text-xs">{m.event_count} events</span>
-                  <Button size="icon-sm" variant="ghost" aria-label="Edit" disabled={busy} onClick={() => setEditing({ name: m.name })}>
+                  {keys.length ? keys.map((k) => <Badge key={k}>{k}</Badge>) : <Badge variant="outline">{tx("not assigned")}</Badge>}
+                  <span className="text-muted-foreground ml-auto text-xs">{m.event_count} {tx("events")}</span>
+                  <Button size="icon-sm" variant="ghost" aria-label={tx("Edit")} disabled={busy} onClick={() => setEditing({ name: m.name })}>
                     <Pencil />
                   </Button>
-                  <Button size="icon-sm" variant="ghost" aria-label="Delete" disabled={busy} onClick={() => setDeleting(i)}>
+                  <Button size="icon-sm" variant="ghost" aria-label={tx("Delete")} disabled={busy} onClick={() => setDeleting(i)}>
                     <Trash2 />
                   </Button>
                 </div>
@@ -72,11 +71,11 @@ export function MacrosPage({ board, catalog, busy, run }: { board: Board; catalo
       <AlertDialog open={deleting !== null} onOpenChange={(o) => !o && setDeleting(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete “{deleting !== null ? board.macros[deleting]?.name : ""}”?</AlertDialogTitle>
-            <AlertDialogDescription>Keys that run it get their factory function back.</AlertDialogDescription>
+            <AlertDialogTitle>{tx("Delete “")}{deleting !== null ? board.macros[deleting]?.name : ""}{tx("”?")}</AlertDialogTitle>
+            <AlertDialogDescription>{tx("Keys that run it get their factory function back.")}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{tx("Cancel")}</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => {
                 const i = deleting!;
@@ -84,8 +83,7 @@ export function MacrosPage({ board, catalog, busy, run }: { board: Board; catalo
                 run(`Delete macro ${board.macros[i]?.name}`, () => api.deleteMacro(i));
               }}
             >
-              Delete
-            </AlertDialogAction>
+              {tx("Delete")} </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -116,38 +114,37 @@ function MacroEditor(props: { initialName: string; board: Board; catalog: Catalo
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>{initialName ? `Replace “${initialName}”` : "New macro"}</DialogTitle>
-          <DialogDescription>One step per line. Saving under an existing name replaces that macro.</DialogDescription>
+          <DialogDescription>{tx("One step per line. Saving under an existing name replaces that macro.")}</DialogDescription>
         </DialogHeader>
         <div className="grid gap-4">
           <div className="grid gap-2">
-            <Label htmlFor="mname">Name</Label>
-            <Input id="mname" value={name} maxLength={30} onChange={(e) => setName(e.target.value)} placeholder="e.g. paste twice" />
+            <Label htmlFor="mname">{tx("Name")}</Label>
+            <Input id="mname" value={name} maxLength={30} onChange={(e) => setName(e.target.value)} placeholder={tx("e.g. paste twice")} />
           </div>
           <div className="grid gap-2">
-            <Label htmlFor="msteps">Steps</Label>
+            <Label htmlFor="msteps">{tx("Steps")}</Label>
             <Textarea id="msteps" rows={6} className="font-mono text-sm" value={steps} onChange={(e) => setSteps(e.target.value)} />
             <p className="text-muted-foreground text-xs leading-relaxed">
-              <code>text:Hello world</code> types text · <code>ctrl+c</code> presses a combo · <code>wait:100</code> waits (ms) ·{" "}
-              <code>down:shift</code> / <code>up:shift</code> hold and release · keys: <code>enter</code>, <code>tab</code>,{" "}
-              <code>f5</code>, <code>left</code>…
-            </p>
+              <code>{tx("text:Hello world")}</code> {tx("types text ·")} <code>{tx("ctrl+c")}</code> {tx("presses a combo ·")} <code>{tx("wait:100")}</code> {tx("waits (ms) ·")}{" "}
+              <code>{tx("down:shift")}</code> {tx("/")} <code>{tx("up:shift")}</code> {tx("hold and release · keys:")} <code>{tx("enter")}</code>{tx(",")} <code>{tx("tab")}</code>{tx(",")}{" "}
+              <code>{tx("f5")}</code>{tx(",")} <code>{tx("left")}</code>{tx("…")} </p>
           </div>
           <div className="flex flex-wrap items-end gap-4">
             <div className="grid gap-2">
-              <Label htmlFor="mdelay">Delay between events (ms)</Label>
+              <Label htmlFor="mdelay">{tx("Delay between events (ms)")}</Label>
               <Input id="mdelay" type="number" min={1} max={1000} value={delay} onChange={(e) => setDelay(Number(e.target.value))} className="w-28" />
             </div>
             <div className="grid gap-2">
-              <Label>Assign to</Label>
+              <Label>{tx("Assign to")}</Label>
               <Select value={key} onValueChange={setKey}>
                 <SelectTrigger className="w-44">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value={NONE}>No key</SelectItem>
+                  <SelectItem value={NONE}>{tx("No key")}</SelectItem>
                   {assignable.map((k) => (
                     <SelectItem key={`1:${k.index}`} value={`1:${k.index}`}>
-                      Fn + {k.label}
+                      {tx("Fn +")} {k.label}
                     </SelectItem>
                   ))}
                   {assignable.map((k) => (
@@ -160,37 +157,35 @@ function MacroEditor(props: { initialName: string; board: Board; catalog: Catalo
             </div>
             {key !== NONE && (
               <div className="grid gap-2">
-                <Label>Runs</Label>
+                <Label>{tx("Runs")}</Label>
                 <Select value={String(mode)} onValueChange={(v) => setMode(Number(v))}>
                   <SelectTrigger className="w-44">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="1">a number of times</SelectItem>
-                    <SelectItem value="2">while held</SelectItem>
-                    <SelectItem value="4">until a key is pressed</SelectItem>
+                    <SelectItem value="1">{tx("a number of times")}</SelectItem>
+                    <SelectItem value="2">{tx("while held")}</SelectItem>
+                    <SelectItem value="4">{tx("until a key is pressed")}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
             )}
             {key !== NONE && mode === 1 && (
               <div className="grid gap-2">
-                <Label htmlFor="mcount">Times</Label>
+                <Label htmlFor="mcount">{tx("Times")}</Label>
                 <Input id="mcount" type="number" min={1} max={255} value={count} onChange={(e) => setCount(Number(e.target.value))} className="w-20" />
               </div>
             )}
           </div>
           {key.startsWith("0:") && (
-            <p className="text-sm text-amber-400">This replaces what the key normally types. Fn + a key is usually the safer choice.</p>
+            <p className="text-sm text-amber-400">{tx("This replaces what the key normally types. Fn + a key is usually the safer choice.")}</p>
           )}
         </div>
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>
-            Cancel
-          </Button>
+            {tx("Cancel")} </Button>
           <Button disabled={busy || !name.trim() || !steps.trim()} onClick={save}>
-            Save to keyboard
-          </Button>
+            {tx("Save to keyboard")} </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

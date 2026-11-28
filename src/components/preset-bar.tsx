@@ -1,3 +1,4 @@
+import { tx } from "@/lib/locale";
 import { useState, type ReactNode } from "react";
 import { Bookmark, Save, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -44,9 +45,8 @@ export function PresetBar({ title, items, saves, onLoad, onSave, onDelete }: Pro
   return (
     <div className="flex flex-wrap items-center gap-2">
       <span className="text-muted-foreground flex items-center gap-1 text-sm">
-        <Bookmark className="size-3.5" /> {title}:
-      </span>
-      {items.length === 0 && <span className="text-muted-foreground text-sm italic">none yet</span>}
+        <Bookmark className="size-3.5" /> {title}{tx(":")} </span>
+      {items.length === 0 && <span className="text-muted-foreground text-sm italic">{tx("none yet")}</span>}
       {items.map((p) => (
         <div key={p.name} className="group relative">
           <Button size="sm" variant="secondary" className={p.thumb ? "h-auto gap-2 py-1.5 pr-3" : "gap-2 pr-3"} onClick={() => onLoad(p.name)}>
@@ -60,7 +60,7 @@ export function PresetBar({ title, items, saves, onLoad, onSave, onDelete }: Pro
             {p.name}
           </Button>
           <button
-            aria-label={`Delete preset ${p.name}`}
+            aria-label={`${tx("Delete preset")} ${p.name}`}
             onClick={() => setDeleting(p.name)}
             className="bg-background absolute -top-2 -right-2 hidden rounded-full border p-0.5 group-hover:block"
           >
@@ -69,17 +69,16 @@ export function PresetBar({ title, items, saves, onLoad, onSave, onDelete }: Pro
         </div>
       ))}
       <Button size="sm" variant="outline" onClick={() => setSaving(true)}>
-        <Save /> Save as preset…
-      </Button>
+        <Save /> {tx("Save as preset…")} </Button>
 
       <Dialog open={saving} onOpenChange={setSaving}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Save as preset</DialogTitle>
-            <DialogDescription>Saves {saves}. Saving under an existing name replaces that preset.</DialogDescription>
+            <DialogTitle>{tx("Save as preset")}</DialogTitle>
+            <DialogDescription>{tx("Saves")} {tx(saves)}{tx(". Saving under an existing name replaces that preset.")}</DialogDescription>
           </DialogHeader>
           <div className="grid gap-2">
-            <Label htmlFor="preset-name">Name</Label>
+            <Label htmlFor="preset-name">{tx("Name")}</Label>
             <Input
               id="preset-name"
               autoFocus
@@ -87,15 +86,14 @@ export function PresetBar({ title, items, saves, onLoad, onSave, onDelete }: Pro
               value={name}
               onChange={(e) => setName(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && name.trim() && save()}
-              placeholder="e.g. Cherry blossom"
+              placeholder={tx("e.g. Cherry blossom")}
             />
           </div>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setSaving(false)}>
-              Cancel
-            </Button>
+              {tx("Cancel")} </Button>
             <Button disabled={!name.trim()} onClick={save}>
-              {exists ? "Replace" : "Save"}
+              {exists ? tx("Replace") : tx("Save")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -104,11 +102,11 @@ export function PresetBar({ title, items, saves, onLoad, onSave, onDelete }: Pro
       <AlertDialog open={deleting !== null} onOpenChange={(o) => !o && setDeleting(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete “{deleting}”?</AlertDialogTitle>
-            <AlertDialogDescription>The preset is removed. What's on the keyboard doesn't change.</AlertDialogDescription>
+            <AlertDialogTitle>{tx("Delete “")}{deleting}{tx("”?")}</AlertDialogTitle>
+            <AlertDialogDescription>{tx("The preset is removed. What's on the keyboard doesn't change.")}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{tx("Cancel")}</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => {
                 const n = deleting!;
@@ -116,8 +114,7 @@ export function PresetBar({ title, items, saves, onLoad, onSave, onDelete }: Pro
                 onDelete(n);
               }}
             >
-              Delete
-            </AlertDialogAction>
+              {tx("Delete")} </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

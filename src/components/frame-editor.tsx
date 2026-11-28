@@ -1,3 +1,4 @@
+import { tx } from "@/lib/locale";
 import { useEffect, useState } from "react";
 import { ArrowLeft, ArrowRight, Copy, Eraser, PaintBucket, Paintbrush, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -71,28 +72,26 @@ export function FrameEditor({ catalog, frames, onChange }: { catalog: Catalog; f
           >
             <MiniKeyboard keys={catalog.keys} colours={f.colors} className="w-full" />
             <span className="text-muted-foreground text-[11px]">
-              {i + 1} · {(f.hold_ms / 1000).toFixed(1)}s{f.fade_ms > 0 && ` + fade ${(f.fade_ms / 1000).toFixed(1)}s`}
+              {i + 1} {tx("·")} {(f.hold_ms / 1000).toFixed(1)}{tx("s")}{f.fade_ms > 0 && ` + ${tx("fade")} ${(f.fade_ms / 1000).toFixed(1)}${tx("s")}`}
             </span>
           </button>
         ))}
         <div className="grid shrink-0 content-start gap-1">
-          <Button size="sm" variant="outline" disabled={frames.length >= MAX_FRAMES} onClick={() => insert({ ...frame, colors: frame.colors.slice() })} title="Copy this frame after it">
-            <Copy /> Copy
-          </Button>
-          <Button size="sm" variant="outline" disabled={frames.length >= MAX_FRAMES} onClick={() => insert(blankFrame())} title="A dark frame after this one">
-            <Plus /> Blank
-          </Button>
+          <Button size="sm" variant="outline" disabled={frames.length >= MAX_FRAMES} onClick={() => insert({ ...frame, colors: frame.colors.slice() })} title={tx("Copy this frame after it")}>
+            <Copy /> {tx("Copy")} </Button>
+          <Button size="sm" variant="outline" disabled={frames.length >= MAX_FRAMES} onClick={() => insert(blankFrame())} title={tx("A dark frame after this one")}>
+            <Plus /> {tx("Blank")} </Button>
         </div>
       </div>
 
       <div className="flex flex-wrap items-center gap-2 text-sm">
-        <span className="font-medium">Frame {at + 1} of {frames.length}</span>
-        <span className="text-muted-foreground">· the loop lasts {total.toFixed(1)} s at speed 1×</span>
+        <span className="font-medium">{tx("Frame")} {at + 1} {tx("of")} {frames.length}</span>
+        <span className="text-muted-foreground">{tx("· the loop lasts")} {total.toFixed(1)} {tx("s at speed 1×")}</span>
         <div className="ml-auto flex gap-1">
-          <Button size="sm" variant="ghost" disabled={at === 0} onClick={() => move(-1)} title="Move earlier">
+          <Button size="sm" variant="ghost" disabled={at === 0} onClick={() => move(-1)} title={tx("Move earlier")}>
             <ArrowLeft />
           </Button>
-          <Button size="sm" variant="ghost" disabled={at === frames.length - 1} onClick={() => move(1)} title="Move later">
+          <Button size="sm" variant="ghost" disabled={at === frames.length - 1} onClick={() => move(1)} title={tx("Move later")}>
             <ArrowRight />
           </Button>
           <Button
@@ -100,7 +99,7 @@ export function FrameEditor({ catalog, frames, onChange }: { catalog: Catalog; f
             variant="ghost"
             disabled={frames.length <= 1}
             onClick={() => onChange(frames.filter((_, j) => j !== at))}
-            title="Delete this frame"
+            title={tx("Delete this frame")}
           >
             <Trash2 />
           </Button>
@@ -118,7 +117,7 @@ export function FrameEditor({ catalog, frames, onChange }: { catalog: Catalog; f
         }}
       />
       <div className="flex flex-wrap items-center gap-3">
-        <ColourInput value={colour} onChange={setColour} label="Colour" />
+        <ColourInput value={colour} onChange={setColour} label={tx("Colour")} />
         <div className="flex gap-1.5">
           {SWATCHES.map((s) => (
             <button
@@ -132,21 +131,18 @@ export function FrameEditor({ catalog, frames, onChange }: { catalog: Catalog; f
         </div>
         <div className="ml-auto flex flex-wrap gap-2">
           <Button size="sm" variant="secondary" disabled={selected.size === 0} onClick={() => paint(fromHex(colour), selected)}>
-            <Paintbrush /> Paint selected
-          </Button>
+            <Paintbrush /> {tx("Paint selected")} </Button>
           <Button size="sm" variant="outline" disabled={selected.size === 0} onClick={() => paint([0, 0, 0], selected)}>
-            <Eraser /> Turn off
-          </Button>
+            <Eraser /> {tx("Turn off")} </Button>
           <Button size="sm" variant="outline" onClick={() => paint(fromHex(colour), keys.map((k) => k.index))}>
-            <PaintBucket /> Fill frame
-          </Button>
+            <PaintBucket /> {tx("Fill frame")} </Button>
         </div>
       </div>
-      <p className="text-muted-foreground text-xs">Drag over keys to select several, Ctrl/Shift to add more. Then paint them.</p>
+      <p className="text-muted-foreground text-xs">{tx("Drag over keys to select several, Ctrl/Shift to add more. Then paint them.")}</p>
 
       <div className="grid gap-6 md:grid-cols-2">
-        <Timing label="Shows for" ms={frame.hold_ms} min={50} max={5000} onChange={(hold_ms) => update(at, { hold_ms })} />
-        <Timing label="Fades into the next for" ms={frame.fade_ms} min={0} max={3000} onChange={(fade_ms) => update(at, { fade_ms })} />
+        <Timing label={tx("Shows for")} ms={frame.hold_ms} min={50} max={5000} onChange={(hold_ms) => update(at, { hold_ms })} />
+        <Timing label={tx("Fades into the next for")} ms={frame.fade_ms} min={0} max={3000} onChange={(fade_ms) => update(at, { fade_ms })} />
       </div>
     </div>
   );
@@ -156,7 +152,7 @@ function Timing({ label, ms, min, max, onChange }: { label: string; ms: number; 
   return (
     <div className="grid gap-3">
       <div className="flex items-center justify-between text-sm">
-        <Label>{label}</Label>
+        <Label>{tx(label)}</Label>
         <span className="text-muted-foreground tabular-nums">{ms === 0 ? "no fade" : `${(ms / 1000).toFixed(2)} s`}</span>
       </div>
       <Slider min={min} max={max} step={50} value={[ms]} onValueChange={([v]) => onChange(v)} />
