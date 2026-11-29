@@ -317,9 +317,10 @@ export default function App() {
 
   return (
     <div className="bg-background text-foreground flex h-screen flex-col overflow-hidden">
-      <div data-tauri-drag-region onMouseDown={(event) => { if (event.button === 0 && !(event.target as HTMLElement).closest("button, a, input, select")) void getCurrentWindow().startDragging().catch(() => {}); }} className="titlebar flex h-9 shrink-0 items-center justify-between border-b px-3">
-        <div data-tauri-drag-region className="flex items-center gap-2 text-xs font-medium"><img src="/logo.svg" className="size-5" alt="" /> {tx("Zelux75")} <span className="text-muted-foreground">{tx("for AULA F75")}</span></div>
-        <div className="flex h-full items-center">
+      <div className="titlebar relative flex h-9 shrink-0 items-center justify-between border-b px-3">
+        <div data-tauri-drag-region aria-hidden="true" className="titlebar-drag-surface" />
+        <div data-tauri-drag-region className="titlebar-brand flex items-center gap-2 text-xs font-medium"><img src="/logo.svg" className="size-5" alt="" /> {tx("Zelux75")} <span className="text-muted-foreground">{tx("for AULA F75")}</span></div>
+        <div className="titlebar-controls flex h-full items-center">
           <button className="titlebar-button" title={language === "th" ? "เปลี่ยนเป็นภาษาอังกฤษ" : "Switch to Thai"} onClick={() => setLanguage((v) => { const n = v === "th" ? "en" : "th"; localStorage.setItem("zelux75.language", n); document.documentElement.lang = n; return n; })}><Languages className="size-3.5"/><span>{language === "th" ? "ไทย" : "EN"}</span></button>
           <button className="titlebar-button" aria-label={language === "th" ? "ย่อหน้าต่าง" : "Minimize"} title={language === "th" ? "ย่อหน้าต่าง" : "Minimize"} onClick={() => { void getCurrentWindow().minimize().catch(console.error); }}><Minus className="size-4"/></button>
           <button className="titlebar-button" aria-label={language === "th" ? "ขยายหรือคืนขนาดหน้าต่าง" : "Maximize or restore"} title={language === "th" ? "ขยายหรือคืนขนาดหน้าต่าง" : "Maximize or restore"} onClick={() => { void getCurrentWindow().toggleMaximize().catch(console.error); }}><Square className="size-3"/></button>
