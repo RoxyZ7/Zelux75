@@ -32,8 +32,9 @@ export function DevicePage(props: {
   reload: () => Promise<void>;
   language: Language;
   onLanguageChange: (language: Language) => void;
+  onAutoUpdateChange?: (on: boolean) => void;
 }) {
-  const { board, catalog, busy, run, setBusy, reload, language, onLanguageChange } = props;
+  const { board, catalog, busy, run, setBusy, reload, language, onLanguageChange, onAutoUpdateChange } = props;
   const d = board.device;
 
   const pickFolder = async (title: string) => {
@@ -158,7 +159,7 @@ export function DevicePage(props: {
       </Card>
 
       <div className="grid content-start gap-4">
-      <AppCard language={language} onLanguageChange={onLanguageChange} />
+      <AppCard language={language} onLanguageChange={onLanguageChange} onAutoUpdateChange={onAutoUpdateChange} />
       <CalibrationCard language={language} />
       <Card className="self-start">
         <CardHeader>
@@ -212,7 +213,7 @@ function CalibrationCard({ language }: { language: Language }) {
 const IDLE_CHOICES = [0, 1, 2, 5, 10, 15, 30, 60];
 
 /** App behaviour: start with Windows, keep running in the tray, pause animations when idle. */
-function AppCard({ language, onLanguageChange }: { language: Language; onLanguageChange: (language: Language) => void }) {
+function AppCard({ language, onLanguageChange, onAutoUpdateChange }: { language: Language; onLanguageChange: (language: Language) => void; onAutoUpdateChange?: (on: boolean) => void }) {
   const [s, setS] = useState<AppSettings | null>(null);
   useEffect(() => {
     api.appSettingsGet().then(setS).catch(() => {});
@@ -220,7 +221,9 @@ function AppCard({ language, onLanguageChange }: { language: Language; onLanguag
   if (!s) return null;
   const change = async (c: Partial<AppSettings>) => {
     try {
-      setS(await api.appSettingsSet(c));
+      const next = await api.appSettingsSet(c);
+      setS(next);
+      if (c.auto_update !== undefined) onAutoUpdateChange?.(next.auto_update);
     } catch (e) {
       toast.error(tx("App setting"), { description: friendly(e) });
     }
@@ -248,6 +251,10 @@ function AppCard({ language, onLanguageChange }: { language: Language; onLanguag
         <Separator />
         <Setting label={tr("Keep running in the tray", language)} help={tr("Closing the window doesn't quit", language)}>
           <Switch checked={s.close_to_tray} onCheckedChange={(v) => change({ close_to_tray: v })} />
+        </Setting>
+        <Separator />
+        <Setting label={tr("Auto-update from GitHub", language)} help={tr("Automatically download and install new releases when available", language)}>
+          <Switch checked={s.auto_update} onCheckedChange={(v) => change({ auto_update: v })} />
         </Setting>
         <Separator />
         <Setting label={tr("Pause animations when idle", language)} help={tr("Lets the keyboard sleep; a key press resumes", language)}>

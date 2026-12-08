@@ -49,7 +49,9 @@ pub const LED_MAGIC: [u8; 2] = [0x5A, 0xA5];
 pub const PALETTE_LEN: usize = 490;
 pub const MACRO_STORE_LEN: usize = 512;
 
+const LED_SPECIAL_EFFECT: usize = 9; // 1 = OEM self-define per-key flag
 const LED_EFFECT: usize = 10;
+const LED_GROUP: usize = 11;
 const LED_WIN_LOCK: usize = 15; // 1 = Windows key disabled (Fn+Win)
 const LED_SIDE_MODE: usize = 18; // white bar next to Esc
 const LED_SLEEP: usize = 24; // wireless sleep timer in units of 30 s, 0 = never
@@ -209,10 +211,20 @@ impl LedConfig {
     }
 
     pub fn effect(&self) -> u8 {
+        if self.0[LED_SPECIAL_EFFECT] == 1 && self.0[LED_EFFECT] == WIRED_CUSTOM_EFFECT {
+            return CUSTOM_EFFECT;
+        }
         self.0[LED_EFFECT]
     }
     pub fn set_effect(&mut self, hw: u8) {
+        self.0[LED_SPECIAL_EFFECT] = 0;
         self.0[LED_EFFECT] = hw;
+        self.0[LED_GROUP] = 0x20;
+    }
+    pub fn set_wired_custom(&mut self) {
+        self.0[LED_SPECIAL_EFFECT] = 1;
+        self.0[LED_EFFECT] = WIRED_CUSTOM_EFFECT;
+        self.0[LED_GROUP] = 0x20;
     }
 
     pub fn side_mode(&self) -> u8 {
@@ -267,7 +279,12 @@ impl LedConfig {
         Ok(())
     }
 
-    fn slot_offset(hw: u8) -> Result<usize> {
+    fn slot_offset(&self, hw: u8) -> Result<usize> {
+        let hw = if hw == CUSTOM_EFFECT && self.0[LED_SPECIAL_EFFECT] == 1 && self.0[LED_EFFECT] == WIRED_CUSTOM_EFFECT {
+            WIRED_CUSTOM_EFFECT
+        } else {
+            hw
+        };
         if !(1..=LED_SLOTS).contains(&hw) {
             return err(format!("effect {hw} has no settings slot"));
         }
@@ -275,7 +292,7 @@ impl LedConfig {
     }
 
     pub fn slot(&self, hw: u8) -> Result<EffectSlot> {
-        let o = Self::slot_offset(hw)?;
+        let o = self.slot_offset(hw)?;
         Ok(EffectSlot { brightness: self.0[o], speed: self.0[o + 1] >> 4, color: self.0[o + 1] & 0x0F })
     }
 
@@ -283,7 +300,7 @@ impl LedConfig {
         if s.brightness > 9 || s.speed > 4 || s.color > 7 {
             return err("brightness must be 0-9, speed 0-4, colour 0-7");
         }
-        let o = Self::slot_offset(hw)?;
+        let o = self.slot_offset(hw)?;
         self.0[o] = s.brightness;
         self.0[o + 1] = (s.speed << 4) | s.color;
         Ok(())
@@ -410,14 +427,27 @@ pub fn key_entry(usage: u8, modifiers: u8) -> Entry {
 pub const WIRED_REPORT_ID: u8 = 0x06;
 pub const WIRED_REPORT_LEN: usize = 520;
 pub const WIRED_HEADER: usize = 8;
-const WIRED_PAGE: usize = 0x200;
+pub const WIRED_PAGE: usize = 0x200;
+/// Offset of the `5A A5` signature in the 512-byte wired palette page (byte 506 = 0x1FA).
+pub const WIRED_PALETTE_MAGIC: usize = 506;
+/// Offset of the `5A A5` signature in the 512-byte wired keymap page (byte 510).
+pub const WIRED_MATRIX_MAGIC: usize = 510;
+/// Wired firmware's "Self-define" effect ID paired with `LED_SPECIAL_EFFECT = 1`.
+pub const WIRED_CUSTOM_EFFECT: u8 = 21;
 
 pub const WIRED_READ_MATRIX: u8 = 0x83; // = 0x41, sub = layer
 pub const WIRED_READ_LED: u8 = 0x84; // = 0x44
+pub const WIRED_READ_MACRO: u8 = 0x85; // = 0x43
+pub const WIRED_READ_CUSTOM: u8 = 0x86; // = 0x42
 pub const WIRED_READ_PALETTE: u8 = 0x8A; // = 0x49
+
+pub const WIRED_WRITE_MATRIX: u8 = 0x03; // sub = layer, 512-byte page
 /// Writes the lighting block. Applies at once; the keyboard doesn't acknowledge it (a get
 /// after it echoes only the header), so a write is checked by reading back.
 pub const WIRED_WRITE_LED: u8 = 0x04;
+pub const WIRED_WRITE_MACRO: u8 = 0x05; // 512-byte macro store
+pub const WIRED_WRITE_CUSTOM: u8 = 0x06; // 378-byte planar R[126] G[126] B[126]
+pub const WIRED_WRITE_PALETTE: u8 = 0x0A; // 512-byte palette page
 
 pub type WiredReport = [u8; WIRED_REPORT_LEN];
 
@@ -431,9 +461,24 @@ pub fn wired_request(cmd: u8, sub: u8, len: usize) -> WiredReport {
     b
 }
 
-/// The request for a table: the LED block is asked for by its own length, the others by page.
+/// Build a 520-byte wired write feature report for `data` (up to 512 bytes).
+pub fn wired_write_report(cmd: u8, sub: u8, data: &[u8]) -> Result<WiredReport> {
+    if data.len() > WIRED_PAGE {
+        return err(format!("wired report payload too large ({} bytes, max {WIRED_PAGE})", data.len()));
+    }
+    let mut b = wired_request(cmd, sub, data.len());
+    b[WIRED_HEADER..WIRED_HEADER + data.len()].copy_from_slice(data);
+    Ok(b)
+}
+
+/// The request for a table: LED and per-key tables ask by their own length, others by 512-byte page.
 pub fn wired_read_request(cmd: u8, sub: u8) -> WiredReport {
-    wired_request(cmd, sub, if cmd == WIRED_READ_LED { LED_LEN } else { WIRED_PAGE })
+    let len = match cmd {
+        WIRED_READ_LED => LED_LEN,
+        WIRED_READ_CUSTOM => CUSTOM_LEN,
+        _ => WIRED_PAGE,
+    };
+    wired_request(cmd, sub, len)
 }
 
 /// Real-time frame over the cable: one colour per key, at its matrix index (seen on hardware
@@ -583,6 +628,9 @@ mod tests {
     fn wired_requests_and_replies() {
         assert_eq!(wired_read_request(WIRED_READ_LED, 0)[..8], hex("06 84 00 00 01 00 80 00")[..]);
         assert_eq!(wired_read_request(WIRED_READ_MATRIX, 1)[..8], hex("06 83 01 00 01 00 00 02")[..]);
+        assert_eq!(wired_read_request(WIRED_READ_MACRO, 0)[..8], hex("06 85 00 00 01 00 00 02")[..]);
+        assert_eq!(wired_read_request(WIRED_READ_CUSTOM, 0)[..8], hex("06 86 00 00 01 00 7a 01")[..]);
+        assert_eq!(wired_read_request(WIRED_READ_PALETTE, 0)[..8], hex("06 8a 00 00 01 00 00 02")[..]);
         assert_eq!(wired_read_request(WIRED_READ_PALETTE, 0).len(), WIRED_REPORT_LEN);
 
         let mut r = wired_read_request(WIRED_READ_LED, 0);
@@ -590,6 +638,11 @@ mod tests {
         assert_eq!(wired_reply(&r, WIRED_READ_LED, 0, LED_LEN), Some(factory::led()));
         assert_eq!(wired_reply(&r, WIRED_READ_PALETTE, 0, LED_LEN), None);
         assert_eq!(wired_reply(&r, WIRED_READ_LED, 1, LED_LEN), None);
+
+        let wr = wired_write_report(WIRED_WRITE_CUSTOM, 0, &factory::custom()).unwrap();
+        assert_eq!(wr[..8], hex("06 06 00 00 01 00 7a 01")[..]);
+        assert_eq!(&wr[8..8 + CUSTOM_LEN], &factory::custom()[..]);
+        assert!(wired_write_report(WIRED_WRITE_CUSTOM, 0, &[0u8; WIRED_PAGE + 1]).is_err());
     }
 
     // the frame that lit Esc red and Q green on the keyboard (2026-10-21)

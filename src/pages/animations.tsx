@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { toast } from "sonner";
 import { open } from "@tauri-apps/plugin-dialog";
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ImageIcon, Info, Loader2, Moon, Sparkles } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, HardDriveDownload, ImageIcon, Info, Loader2, Moon, Sparkles } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -17,7 +17,7 @@ import { blankFrame, FrameEditor } from "@/components/frame-editor";
 import { PresetBar } from "@/components/preset-bar";
 import { ColourList, ColourPresets, MAX_COLOURS } from "@/components/colour-list";
 import { cn } from "@/lib/utils";
-import { api, AnimDirection, AnimFrame, AnimKind, AnimSettings, AnimState, Catalog, ImageFit, ImageInfo, Presets, Rgb, toHex } from "@/lib/api";
+import { api, AnimDirection, AnimFrame, AnimKind, AnimSettings, AnimState, Catalog, ImageFit, ImageInfo, Presets, Rgb, Snapshot, toHex } from "@/lib/api";
 import { friendly } from "@/lib/errors";
 
 const KINDS: { id: AnimKind; label: string; help: string; soon?: boolean }[] = [
@@ -51,10 +51,11 @@ const DIRECTIONS: { id: AnimDirection; icon: typeof ArrowRight }[] = [
   { id: "down", icon: ArrowDown },
 ];
 
-export function AnimationsPage({ catalog }: { catalog: Catalog }) {
+export function AnimationsPage({ catalog, onBoardChange }: { catalog: Catalog; onBoardChange?: (s: Snapshot) => void }) {
   const [state, setState] = useState<AnimState | null>(null);
   const [frame, setFrame] = useState<AnimFrame | null>(null);
   const [busy, setBusy] = useState(false);
+  const [savingBoot, setSavingBoot] = useState(false);
   const [mine, setMine] = useState<Presets["animations"]>([]);
   const [ready, setReady] = useState<Presets["animations_ready"]>([]);
   const [importing, setImporting] = useState(false);
@@ -176,6 +177,22 @@ export function AnimationsPage({ catalog }: { catalog: Catalog }) {
   };
   const usesDirection = ["stream", "wave", "gradient", "fire", "aurora"].includes(s.kind);
 
+  const saveBootLighting = async () => {
+    const bootColors: Rgb[] = Array.from({ length: 126 }, (_, i) => colours.get(i) ?? [0, 0, 0]);
+    setSavingBoot(true);
+    try {
+      const snap = await api.setCustom(bootColors, !state.running);
+      onBoardChange?.(snap);
+      toast.success(tx("Saved to keyboard memory"), {
+        description: tx("This static colour layout now turns on immediately when you power on your PC (before Windows starts)."),
+      });
+    } catch (e) {
+      toast.error(tx("Can't save to keyboard"), { description: friendly(e) });
+    } finally {
+      setSavingBoot(false);
+    }
+  };
+
   return (
     <div className="grid gap-4">
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-5">
@@ -220,10 +237,22 @@ export function AnimationsPage({ catalog }: { catalog: Catalog }) {
               </CardTitle>
               <CardDescription>{tx("Streamed from this app, so it shows while Zelux75 runs (also from the tray).")}</CardDescription>
             </div>
-            <div className="flex items-center gap-2 text-sm">
-              <span className={cn(!state.running && "text-foreground font-medium")}>{tx("Off")}</span>
-              <Switch checked={state.running} disabled={busy} onCheckedChange={toggle} aria-label={tx("Animation")} />
-              <span className={cn(state.running && "text-foreground font-medium")}>{tx("On")}</span>
+            <div className="flex flex-wrap items-center justify-end gap-3">
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={busy || savingBoot}
+                onClick={saveBootLighting}
+                title={tx("Store this colour frame in keyboard flash memory so it lights up right when you power on your PC (before Windows boots).")}
+              >
+                {savingBoot ? <Loader2 className="animate-spin" /> : <HardDriveDownload />}
+                {tx("Save for boot")}
+              </Button>
+              <div className="flex items-center gap-2 text-sm">
+                <span className={cn(!state.running && "text-foreground font-medium")}>{tx("Off")}</span>
+                <Switch checked={state.running} disabled={busy} onCheckedChange={toggle} aria-label={tx("Animation")} />
+                <span className={cn(state.running && "text-foreground font-medium")}>{tx("On")}</span>
+              </div>
             </div>
           </CardHeader>
           <CardContent>

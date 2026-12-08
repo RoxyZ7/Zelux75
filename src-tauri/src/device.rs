@@ -53,7 +53,7 @@ pub trait FeatureChannel: Send {
 
 const NOT_ON_CABLE: &str = "This isn't available over the USB cable yet. Use the 2.4G dongle or Bluetooth for it.";
 
-/// Stands in for the packet channel in wired mode, where only the table reads work so far.
+/// Stands in for the packet channel in wired mode, which uses 520-byte feature reports instead.
 struct NoPackets;
 
 impl Channel for NoPackets {
@@ -247,35 +247,49 @@ impl Keyboard {
     }
 
     /// Read a table over the cable: the request, then its reply (a few tries, as the
-    /// official app does).
-    fn wired_read(&mut self, cmd: u8, sub: u8, len: usize) -> Result<Vec<u8>> {
+    /// official app does). When `magic_at` is set, also require `LED_MAGIC` at that offset
+    /// within the 512-byte page so truncated/busy replies are retried.
+    fn wired_read_checked(&mut self, cmd: u8, sub: u8, len: usize, magic_at: Option<usize>) -> Result<Vec<u8>> {
         self.wait_keys_released()?;
         let Some(f) = self.feature.as_mut() else { return derr(NOT_ON_CABLE) };
-        for _ in 0..3 {
+        let ask = magic_at.map_or(len, |m| len.max(m + p::LED_MAGIC.len()));
+        for _ in 0..5 {
             f.set(&p::wired_read_request(cmd, sub))?;
-            sleep(Duration::from_millis(10));
+            sleep(Duration::from_millis(20));
             let mut r = [0u8; p::WIRED_REPORT_LEN];
             r[0] = p::WIRED_REPORT_ID;
             f.get(&mut r)?;
-            if let Some(d) = p::wired_reply(&r, cmd, sub, len) {
-                return Ok(d);
+            if let Some(d) = p::wired_reply(&r, cmd, sub, ask) {
+                if magic_at.is_none_or(|m| d[m..m + 2] == p::LED_MAGIC) {
+                    return Ok(d[..len].to_vec());
+                }
             }
             sleep(Duration::from_millis(100));
         }
         derr(format!("Read 0x{cmd:02x} over the cable got no matching reply. Try again."))
     }
 
-    /// Write a table over the cable, then read it back to check the keyboard kept it.
-    fn wired_write(&mut self, cmd: u8, read_cmd: u8, sub: u8, data: &[u8]) -> Result<()> {
+    fn wired_read(&mut self, cmd: u8, sub: u8, len: usize) -> Result<Vec<u8>> {
+        self.wired_read_checked(cmd, sub, len, None)
+    }
+
+    /// Write a table over the cable, wait for flash commit, then read it back to verify.
+    fn wired_write(&mut self, cmd: u8, read_cmd: u8, sub: u8, data: &[u8], magic_at: Option<usize>) -> Result<()> {
+        let report = p::wired_write_report(cmd, sub, data)?;
         self.wait_keys_released()?;
         let Some(f) = self.feature.as_mut() else { return derr(NOT_ON_CABLE) };
-        let mut r = p::wired_request(cmd, sub, data.len());
-        r[p::WIRED_HEADER..p::WIRED_HEADER + data.len()].copy_from_slice(data);
-        f.set(&r)?;
-        if self.wired_read(read_cmd, sub, data.len())? != data {
-            return derr("The keyboard didn't keep the change. Try again.");
+        f.set(&report)?;
+        self.last_write = Some(Instant::now());
+        sleep(Duration::from_millis(400));
+        for attempt in 0..3 {
+            if attempt > 0 {
+                sleep(Duration::from_millis(150));
+            }
+            if self.wired_read_checked(read_cmd, sub, data.len(), magic_at)? == data {
+                return Ok(());
+            }
         }
-        Ok(())
+        derr("The keyboard didn't keep the change. Try again.")
     }
 
     /// Write data in 14-byte packets; the keyboard echoes each one back as an ack.
@@ -352,24 +366,34 @@ impl Keyboard {
 
     pub fn get_led(&mut self) -> Result<p::LedConfig> {
         if self.feature.is_some() {
-            return Ok(p::LedConfig::parse(&self.wired_read(p::WIRED_READ_LED, 0, p::LED_LEN)?)?);
+            return Ok(p::LedConfig::parse(&self.wired_read_checked(p::WIRED_READ_LED, 0, p::LED_LEN, Some(p::LED_LEN - 2))?)?);
         }
         Ok(p::LedConfig::parse(&self.read(p::CMD_SET_LED, 0)?)?)
     }
 
     pub fn set_led(&mut self, led: &p::LedConfig) -> Result<()> {
         if self.feature.is_some() {
-            return self.wired_write(p::WIRED_WRITE_LED, p::WIRED_READ_LED, 0, &led.0);
+            let mut copy = led.clone();
+            if copy.effect() == p::CUSTOM_EFFECT {
+                copy.set_wired_custom();
+            }
+            return self.wired_write(p::WIRED_WRITE_LED, p::WIRED_READ_LED, 0, &copy.0, Some(p::LED_LEN - 2));
         }
         self.write(p::CMD_SET_LED, 0, &led.0)
     }
 
     pub fn get_custom(&mut self) -> Result<Vec<u8>> {
+        if self.feature.is_some() {
+            return self.wired_read(p::WIRED_READ_CUSTOM, 0, p::CUSTOM_LEN);
+        }
         self.read_sized(p::CMD_SET_CUSTOM, 0, p::CUSTOM_LEN)
     }
 
     pub fn set_custom(&mut self, raw: &[u8]) -> Result<()> {
         check_len(raw, p::CUSTOM_LEN, "per-key colour table")?;
+        if self.feature.is_some() {
+            return self.wired_write(p::WIRED_WRITE_CUSTOM, p::WIRED_READ_CUSTOM, 0, raw, None);
+        }
         self.write(p::CMD_SET_CUSTOM, 0, raw)
     }
 
@@ -382,6 +406,12 @@ impl Keyboard {
 
     pub fn set_matrix(&mut self, raw: &[u8], layer: u8) -> Result<()> {
         check_len(raw, p::MATRIX_BYTES, "keymap")?;
+        if self.feature.is_some() {
+            let mut page = self.wired_read(p::WIRED_READ_MATRIX, layer, p::WIRED_PAGE)?;
+            page[..p::MATRIX_BYTES].copy_from_slice(raw);
+            page[p::WIRED_MATRIX_MAGIC..p::WIRED_MATRIX_MAGIC + 2].copy_from_slice(&p::LED_MAGIC);
+            return self.wired_write(p::WIRED_WRITE_MATRIX, p::WIRED_READ_MATRIX, layer, &page, Some(p::WIRED_MATRIX_MAGIC));
+        }
         self.write(p::CMD_SET_MATRIX, layer, raw)
     }
 
@@ -394,15 +424,29 @@ impl Keyboard {
 
     pub fn set_palette(&mut self, raw: &[u8]) -> Result<()> {
         check_len(raw, p::PALETTE_LEN, "effect palettes")?;
+        if self.feature.is_some() {
+            let led = self.get_led()?;
+            let mut page = self.wired_read(p::WIRED_READ_PALETTE, 0, p::WIRED_PAGE)?;
+            page[..p::PALETTE_LEN].copy_from_slice(raw);
+            page[p::WIRED_PALETTE_MAGIC..p::WIRED_PALETTE_MAGIC + 2].copy_from_slice(&p::LED_MAGIC);
+            self.wired_write(p::WIRED_WRITE_PALETTE, p::WIRED_READ_PALETTE, 0, &page, Some(p::WIRED_PALETTE_MAGIC))?;
+            return self.set_led(&led);
+        }
         self.write(p::CMD_SET_PALETTE, 0, raw)
     }
 
     pub fn get_macro_store(&mut self) -> Result<Vec<u8>> {
+        if self.feature.is_some() {
+            return self.wired_read(p::WIRED_READ_MACRO, 0, p::MACRO_STORE_LEN);
+        }
         self.read_sized(p::CMD_SET_MACRO, 0, p::MACRO_STORE_LEN)
     }
 
     pub fn set_macro_store(&mut self, raw: &[u8]) -> Result<()> {
         check_len(raw, p::MACRO_STORE_LEN, "macro store")?;
+        if self.feature.is_some() {
+            return self.wired_write(p::WIRED_WRITE_MACRO, p::WIRED_READ_MACRO, 0, raw, None);
+        }
         self.write(p::CMD_SET_MACRO, 0, raw)
     }
 
@@ -546,9 +590,17 @@ mod tests {
 
     impl FeatureChannel for FakeWired {
         fn set(&mut self, report: &p::WiredReport) -> Result<()> {
-            if report[1] == p::WIRED_WRITE_LED {
+            let read_cmd = match report[1] {
+                p::WIRED_WRITE_MATRIX => Some(p::WIRED_READ_MATRIX),
+                p::WIRED_WRITE_LED => Some(p::WIRED_READ_LED),
+                p::WIRED_WRITE_MACRO => Some(p::WIRED_READ_MACRO),
+                p::WIRED_WRITE_CUSTOM => Some(p::WIRED_READ_CUSTOM),
+                p::WIRED_WRITE_PALETTE => Some(p::WIRED_READ_PALETTE),
+                _ => None,
+            };
+            if let Some(rc) = read_cmd {
                 let len = u16::from_le_bytes([report[6], report[7]]) as usize;
-                self.tables.insert((p::WIRED_READ_LED, 0), report[p::WIRED_HEADER..p::WIRED_HEADER + len].to_vec());
+                self.tables.insert((rc, report[2]), report[p::WIRED_HEADER..p::WIRED_HEADER + len].to_vec());
                 return Ok(());
             }
             let mut r = *report;
@@ -564,19 +616,41 @@ mod tests {
     }
 
     #[test]
-    fn wired_reads_tables_and_refuses_the_rest() {
+    fn wired_reads_and_writes_all_tables() {
         let mut tables = BTreeMap::new();
         tables.insert((p::WIRED_READ_LED, 0), p::factory::led());
         tables.insert((p::WIRED_READ_PALETTE, 0), p::factory::palette());
         tables.insert((p::WIRED_READ_MATRIX, 1), p::factory::matrix(1));
+        tables.insert((p::WIRED_READ_CUSTOM, 0), p::factory::custom());
+        tables.insert((p::WIRED_READ_MACRO, 0), p::factory::macros());
         let mut kb = Keyboard::wired(Box::new(FakeWired { tables, reply: None }), Box::new(NoGuard));
         assert!(kb.probe().unwrap());
         assert_eq!(kb.get_led().unwrap().0.to_vec(), p::factory::led());
         assert_eq!(kb.get_palette().unwrap(), p::factory::palette());
         assert_eq!(kb.get_matrix(1).unwrap(), p::factory::matrix(1));
+        assert_eq!(kb.get_custom().unwrap(), p::factory::custom());
+        assert_eq!(kb.get_macro_store().unwrap(), p::factory::macros());
         assert_eq!(kb.get_battery().unwrap(), None);
-        assert!(kb.get_custom().unwrap_err().0.contains("USB cable"));
-        assert!(kb.set_custom(&p::factory::custom()).is_err());
+
+        let mut m = p::factory::matrix(1);
+        m[0..4].copy_from_slice(&p::key_entry(0x04, 0));
+        kb.set_matrix(&m, 1).unwrap();
+        assert_eq!(kb.get_matrix(1).unwrap(), m);
+
+        let mut cust = p::factory::custom();
+        cust[0] = 0xAA;
+        kb.set_custom(&cust).unwrap();
+        assert_eq!(kb.get_custom().unwrap(), cust);
+
+        let mut pal = p::factory::palette();
+        pal[21] = 0x12;
+        kb.set_palette(&pal).unwrap();
+        assert_eq!(kb.get_palette().unwrap(), pal);
+
+        let mut mac = p::factory::macros();
+        mac[10] = 0x55;
+        kb.set_macro_store(&mac).unwrap();
+        assert_eq!(kb.get_macro_store().unwrap(), mac);
     }
 
     #[test]

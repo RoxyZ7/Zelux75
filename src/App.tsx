@@ -45,7 +45,7 @@ const S75_PAGES: Page[] = ["lighting", "perkey", "keys", "macros", "screen", "de
 
 const PAGES: { id: Page; label: string; thai: string; icon: typeof Sun; wireless?: boolean; board?: boolean; s75only?: boolean }[] = [
   { id: "lighting", label: "Lighting", thai: "แสงไฟ", icon: Sun, board: true },
-  { id: "perkey", label: "Per-key", thai: "สีรายปุ่ม", icon: Grid3x3, wireless: true, board: true },
+  { id: "perkey", label: "Per-key", thai: "สีรายปุ่ม", icon: Grid3x3, board: true },
   { id: "animations", label: "Animations", thai: "ภาพเคลื่อนไหว", icon: Sparkles },
   { id: "studio", label: "Studio", thai: "สตูดิโอ", icon: Layers3 },
   { id: "scripts", label: "Scripts", thai: "สคริปต์", icon: Code2 },
@@ -53,9 +53,9 @@ const PAGES: { id: Page; label: string; thai: string; icon: typeof Sun; wireless
   { id: "audio", label: "Audio", thai: "เสียง", icon: AudioLines },
   { id: "games", label: "Games", thai: "เกม", icon: Gamepad2 },
   { id: "discord", label: "Discord", thai: "ดิสคอร์ด", icon: Headphones },
-  // over the cable the macros aren't read (the page needs them) and key writes don't work yet
-  { id: "keys", label: "Keys", thai: "ปุ่มกด", icon: KeyboardIcon, wireless: true, board: true },
-  { id: "macros", label: "Macros", thai: "มาโคร", icon: SquareFunction, wireless: true, board: true },
+  // Wired USB now supports all F75 pages (lighting, per-key, keys, macros, device).
+  { id: "keys", label: "Keys", thai: "ปุ่มกด", icon: KeyboardIcon, board: true },
+  { id: "macros", label: "Macros", thai: "มาโคร", icon: SquareFunction, board: true },
   { id: "screen", label: "Screen", thai: "หน้าจอ", icon: Monitor, s75only: true },
   { id: "device", label: "Device", thai: "อุปกรณ์", icon: Settings2, board: true },
 ];
@@ -105,29 +105,21 @@ export default function App() {
   const [availableUpdate, setAvailableUpdate] = useState<Update | null>(null);
   const [updateProgress, setUpdateProgress] = useState<number | null>(null);
   const [installingUpdate, setInstallingUpdate] = useState(false);
+  const [autoUpdate, setAutoUpdate] = useState(true);
+  const autoUpdateRef = useRef(true);
+  const installingRef = useRef(false);
+  useEffect(() => { autoUpdateRef.current = autoUpdate; }, [autoUpdate]);
   useEffect(() => { document.documentElement.lang = language; }, [language]);
-  const checkUpdates = async () => {
-    try {
-      const found = await check({ timeout: 15_000 });
-      setAvailableUpdate(found);
-      if (!found) toast.success(language === "th" ? tx("ใช้เวอร์ชันล่าสุดอยู่แล้ว") : tx("You're up to date"));
-      return found;
-    } catch (e) {
-      toast.error(language === "th" ? tx("ตรวจสอบอัปเดตไม่สำเร็จ") : tx("Couldn't check for updates"), { description: tx(String(e)) });
-      return null;
-    }
-  };
-  useEffect(() => {
-    if (import.meta.env.DEV) return;
-    const timer = window.setTimeout(() => { void check().then(setAvailableUpdate).catch(() => {}); }, 4500);
-    return () => window.clearTimeout(timer);
-  }, []);
-  const installUpdate = async () => {
-    if (!availableUpdate) return;
+
+  const installUpdate = useCallback(async (target?: Update | null) => {
+    const upd = target ?? availableUpdate;
+    if (!upd || installingRef.current) return;
+    installingRef.current = true;
+    setAvailableUpdate(upd);
     setInstallingUpdate(true);
     setUpdateProgress(0);
     try {
-      await availableUpdate.downloadAndInstall((event) => {
+      await upd.downloadAndInstall((event) => {
         if (event.event === "Started") setUpdateProgress(0);
         else if (event.event === "Progress") setUpdateProgress((v) => v === null ? null : Math.min(99, v + event.data.chunkLength));
         else if (event.event === "Finished") setUpdateProgress(100);
@@ -135,10 +127,48 @@ export default function App() {
       await relaunch();
     } catch (e) {
       toast.error(language === "th" ? tx("ติดตั้งอัปเดตไม่สำเร็จ") : tx("Update installation failed"), { description: tx(String(e)) });
+      installingRef.current = false;
       setInstallingUpdate(false);
       setUpdateProgress(null);
     }
-  };
+  }, [availableUpdate, language]);
+
+  const checkUpdates = useCallback(async (opts?: { silent?: boolean; auto?: boolean }) => {
+    const silent = opts?.silent ?? false;
+    const auto = opts?.auto ?? false;
+    try {
+      const found = await check({ timeout: 15_000 });
+      setAvailableUpdate(found);
+      if (!found) {
+        if (!silent) toast.success(language === "th" ? tx("ใช้เวอร์ชันล่าสุดอยู่แล้ว") : tx("You're up to date"));
+        return null;
+      }
+      if (auto && !installingRef.current) {
+        toast.info(
+          language === "th"
+            ? `พบ Zelux75 เวอร์ชัน ${found.version} กำลังอัปเดตอัตโนมัติ…`
+            : `Zelux75 ${found.version} found — updating automatically…`,
+        );
+        void installUpdate(found);
+      }
+      return found;
+    } catch (e) {
+      if (!silent) {
+        toast.error(language === "th" ? tx("ตรวจสอบอัปเดตไม่สำเร็จ") : tx("Couldn't check for updates"), { description: tx(String(e)) });
+      }
+      return null;
+    }
+  }, [installUpdate, language]);
+
+  useEffect(() => {
+    if (import.meta.env.DEV) return;
+    const timer = window.setTimeout(() => { void checkUpdates({ silent: true, auto: autoUpdateRef.current }); }, 4500);
+    const poll = window.setInterval(() => { void checkUpdates({ silent: true, auto: autoUpdateRef.current }); }, 15 * 60_000);
+    return () => {
+      window.clearTimeout(timer);
+      window.clearInterval(poll);
+    };
+  }, [checkUpdates]);
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -223,7 +253,10 @@ export default function App() {
 
   useEffect(() => {
     api.catalog().then(setCatalog);
-    api.appSettingsGet().then((s) => setConnection(s.connection)).catch(() => {});
+    api.appSettingsGet().then((s) => {
+      setConnection(s.connection);
+      setAutoUpdate(s.auto_update);
+    }).catch(() => {});
     start();
   }, [start]);
 
@@ -549,7 +582,7 @@ export default function App() {
             )}
             {!s75Mode && catalog && (
               <>
-                {shown === "animations" && <AnimationsPage catalog={catalog} />}
+                {shown === "animations" && <AnimationsPage catalog={catalog} onBoardChange={(s) => setBoard((b) => merge(b, s))} />}
                 {shown === "studio" && <StudioPage language={language} />}
                 {shown === "scripts" && <ScriptsPage />}
                 {shown === "apps" && <AppProfilesPage />}
@@ -565,7 +598,7 @@ export default function App() {
                 {shown === "keys" && <KeysPage board={board} catalog={catalog} busy={busy} run={run} />}
                 {shown === "macros" && <MacrosPage board={board} catalog={catalog} busy={busy} run={run} />}
                 {shown === "device" && (
-                  <DevicePage board={board} catalog={catalog} busy={busy} run={run} setBusy={setBusyBoth} reload={reload} language={language} onLanguageChange={(n) => { localStorage.setItem("zelux75.language", n); setLanguage(n); }} />
+                  <DevicePage board={board} catalog={catalog} busy={busy} run={run} setBusy={setBusyBoth} reload={reload} language={language} onLanguageChange={(n) => { localStorage.setItem("zelux75.language", n); setLanguage(n); }} onAutoUpdateChange={setAutoUpdate} />
                 )}
               </>
             )}

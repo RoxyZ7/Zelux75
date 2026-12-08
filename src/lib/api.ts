@@ -76,7 +76,6 @@ export interface Board {
 export function merge(board: Board | null, s: Snapshot): Board | null {
   const defined = Object.fromEntries(Object.entries(s).filter(([, v]) => v !== null && v !== undefined));
   if (!board) {
-    // over the USB cable the per-key colours and macros aren't read (yet)
     return "effects" in defined && "keymap" in defined ? ({ battery: null, custom: [] as Rgb[], macros: [] as MacroView[], ...defined } as Board) : null;
   }
   return { ...board, ...defined };
@@ -212,6 +211,7 @@ export type Connection = "auto" | "cable" | "dongle" | "bluetooth";
 export interface AppSettings {
   start_with_windows: boolean;
   close_to_tray: boolean;
+  auto_update: boolean;
   idle_pause_minutes: number;
   connection: Connection;
 }
@@ -484,7 +484,7 @@ export const api = {
   readBattery: () => invoke<number | null>("read_battery"),
   setEffect: (change: EffectChange) => invoke<Snapshot>("set_effect", { change }),
   resetPalette: (hw: number) => invoke<Snapshot>("reset_palette", { hw }),
-  setCustom: (colors: Rgb[]) => invoke<Snapshot>("set_custom", { colors }),
+  setCustom: (colors: Rgb[], stopStream?: boolean) => invoke<Snapshot>("set_custom", { colors, stopStream }),
   setDevice: (change: DeviceChange) => invoke<Snapshot>("set_device", { change }),
   setKeys: (layer: number, changes: [number, Entry][]) => invoke<Snapshot>("set_keys", { layer, changes }),
   resetKeys: (layer: number, indices: number[]) => invoke<Snapshot>("reset_keys", { layer, indices }),

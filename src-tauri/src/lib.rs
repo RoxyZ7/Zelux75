@@ -279,11 +279,10 @@ async fn read_all(app: tauri::AppHandle, state: tauri::State<'_, AppState>) -> s
 async fn read_parts(app: tauri::AppHandle, state: tauri::State<'_, AppState>, parts: Vec<String>) -> std::result::Result<Snapshot, String> {
     use tauri::Emitter;
     with_kb(state, move |kb| {
-        let wired = kb.mode == device::Mode::Wired;
         let want = |p: &str| parts.iter().any(|x| x == p);
-        // over the cable, where the per-key colours and macros live isn't known yet
-        let custom = want("custom") && !wired;
-        let macros = want("macros") && !wired;
+        // All F75 tables (lighting, palettes, keymap, per-key RGB, macros) are readable on cable too.
+        let custom = want("custom");
+        let macros = want("macros");
         let total = 2 * want("lighting") as u32 + 2 * want("keymap") as u32 + want("battery") as u32 + custom as u32 + macros as u32;
         // each table is a separate read (slow over Bluetooth), so the page can show progress
         let mut step = 0;
@@ -362,14 +361,11 @@ struct EffectChange {
 
 /// Select an effect and change its settings (like `aula effect`).
 #[tauri::command]
-async fn set_effect(state: tauri::State<'_, AppState>, change: EffectChange) -> std::result::Result<Snapshot, String> {
+async fn set_effect(app: tauri::AppHandle, state: tauri::State<'_, AppState>, change: EffectChange) -> std::result::Result<Snapshot, String> {
+    #[cfg(windows)]
+    app::stop_live_streams(&app);
     with_kb(state, move |kb| {
         let Some(e) = p::effect(change.hw) else { return derr(format!("unknown effect {}", change.hw)) };
-        // where the cable keeps the per-key colours isn't known, and unknown effect numbers
-        // have blanked the LEDs there (cloudglides/aula-f75-linux-drivers)
-        if kb.mode == device::Mode::Wired && e.hw == p::CUSTOM_EFFECT {
-            return derr("The per-key effect isn't available over the USB cable yet.");
-        }
         let mut led = kb.get_led()?;
         // Changing the selected effect/slot does not need the palette table. Reading it
         // adds a full wireless reply round trip and can stall the click on Bluetooth.
@@ -400,6 +396,11 @@ async fn set_effect(state: tauri::State<'_, AppState>, change: EffectChange) -> 
             led.set_slot(e.hw, s)?;
         }
         kb.set_led(&led)?;
+        if e.hw == p::CUSTOM_EFFECT && kb.mode == device::Mode::Wired {
+            // Wired firmware (hw 21 + flag 1) displays per-key colours after the table is re-sent.
+            let custom = kb.get_custom()?;
+            kb.set_custom(&custom)?;
+        }
         let mut snap = Snapshot {
             active_effect: Some(led.effect()),
             device: Some(device_settings(&led)),
@@ -430,13 +431,17 @@ async fn reset_palette(state: tauri::State<'_, AppState>, hw: u8) -> std::result
 
 /// Write the whole per-key table (126 colours by matrix index) and switch to the per-key effect.
 #[tauri::command]
-async fn set_custom(state: tauri::State<'_, AppState>, colors: Vec<Rgb>) -> std::result::Result<Snapshot, String> {
+async fn set_custom(app: tauri::AppHandle, state: tauri::State<'_, AppState>, colors: Vec<Rgb>, stop_stream: Option<bool>) -> std::result::Result<Snapshot, String> {
+    if stop_stream.unwrap_or(true) {
+        #[cfg(windows)]
+        app::stop_live_streams(&app);
+    }
     with_kb(state, move |kb| {
         if colors.len() != p::MATRIX_LEN {
             return derr("the per-key table needs 126 colours");
         }
         let mut led = kb.get_led()?;
-        if led.effect() != p::CUSTOM_EFFECT {
+        if led.effect() != p::CUSTOM_EFFECT || kb.mode == device::Mode::Wired {
             led.set_effect(p::CUSTOM_EFFECT);
             kb.set_led(&led)?; // the colour table has to be sent after the LED block
         }

@@ -26,6 +26,8 @@ pub struct AppConfig {
     pub idle_pause_minutes: u32,
     /// Closing the window keeps the app running in the tray.
     pub close_to_tray: bool,
+    #[serde(default = "default_auto_update")]
+    pub auto_update: bool,
     /// Your saved animations, by name.
     pub anim_presets: Vec<AnimPreset>,
     /// Your saved per-key colour layouts, by name.
@@ -88,6 +90,10 @@ pub struct PerkeyPreset {
     pub colors: Vec<crate::protocol::Rgb>,
 }
 
+fn default_auto_update() -> bool {
+    true
+}
+
 impl Default for AppConfig {
     fn default() -> Self {
         AppConfig {
@@ -97,6 +103,7 @@ impl Default for AppConfig {
             animation_on: false,
             idle_pause_minutes: 5,
             close_to_tray: true,
+            auto_update: true,
             anim_presets: Vec::new(),
             perkey_presets: Vec::new(),
             audio_presets: Vec::new(),
@@ -431,6 +438,19 @@ pub fn stop_animation(app: &AppHandle, remember: bool) {
         with_config(app, |c| c.animation_on = false);
     }
     notify(app);
+}
+
+/// Stop any active computer-streamed lighting so hardware-stored lighting shows cleanly.
+pub fn stop_live_streams(app: &AppHandle) {
+    if app.state::<AppState>().anim.lock().unwrap().is_some() {
+        stop_animation(app, true);
+    }
+    if let Some(h) = app.state::<AppState>().audio.lock().unwrap().take() {
+        h.stop();
+        let _ = app.emit("audio-stopped", ());
+    }
+    league_step_aside(app);
+    notify_league(app);
 }
 
 #[tauri::command]
@@ -870,6 +890,7 @@ pub async fn league_set(app: AppHandle, on: Option<bool>, setup: Option<gameligh
 pub struct AppSettings {
     start_with_windows: bool,
     close_to_tray: bool,
+    auto_update: bool,
     idle_pause_minutes: u32,
     connection: crate::device::Connection,
 }
@@ -878,6 +899,7 @@ pub struct AppSettings {
 pub struct AppSettingsChange {
     start_with_windows: Option<bool>,
     close_to_tray: Option<bool>,
+    auto_update: Option<bool>,
     idle_pause_minutes: Option<u32>,
     connection: Option<crate::device::Connection>,
 }
@@ -887,6 +909,7 @@ fn app_settings(app: &AppHandle) -> AppSettings {
     AppSettings {
         start_with_windows: app.autolaunch().is_enabled().unwrap_or(false),
         close_to_tray: c.close_to_tray,
+        auto_update: c.auto_update,
         idle_pause_minutes: c.idle_pause_minutes,
         connection: c.connection,
     }
@@ -906,6 +929,9 @@ pub fn app_settings_set(app: AppHandle, change: AppSettingsChange) -> Result<App
     with_config(&app, |c| {
         if let Some(v) = change.close_to_tray {
             c.close_to_tray = v;
+        }
+        if let Some(v) = change.auto_update {
+            c.auto_update = v;
         }
         if let Some(v) = change.idle_pause_minutes {
             c.idle_pause_minutes = v.min(240);
@@ -1222,7 +1248,7 @@ mod tests {
     fn old_settings_files_still_load() {
         // written before presets existed: the preset lists default to empty
         let c: AppConfig = serde_json::from_str(r#"{"animation_on": true, "idle_pause_minutes": 10}"#).unwrap();
-        assert!(c.animation_on && c.anim_presets.is_empty() && c.perkey_presets.is_empty());
+        assert!(c.animation_on && c.auto_update && c.anim_presets.is_empty() && c.perkey_presets.is_empty());
         assert_eq!(c.idle_pause_minutes, 10);
     }
 }

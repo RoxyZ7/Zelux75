@@ -78,7 +78,7 @@ export function PerKeyPage({ board, catalog, busy, run }: { board: Board; catalo
           <div className="grid gap-1.5">
             <CardTitle>{tx("Per-key colours")}</CardTitle>
             <CardDescription>
-              {tx("Select keys (hold and drag over several, Ctrl/Shift to add more, Ctrl+A for all, Esc to clear), paint them, then apply. Applying switches the keyboard to the per-key effect.")} </CardDescription>
+              {tx("Select keys (hold and drag over several, Ctrl/Shift to add more, Ctrl+A for all, Esc to clear), paint them, then apply. Applying switches the keyboard to the per-key effect and saves it in keyboard memory (lights up at power-on before Windows).")} </CardDescription>
           </div>
           {dirty && <Badge variant="secondary">{tx("Not applied yet")}</Badge>}
         </CardHeader>
