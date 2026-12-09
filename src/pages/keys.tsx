@@ -10,7 +10,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Keyboard } from "@/components/keyboard";
-import { api, Board, Catalog, Entry, sameEntry } from "@/lib/api";
+import { api, Board, Catalog, Entry, KeymapMacroPreset, sameEntry } from "@/lib/api";
+import { PresetBar } from "@/components/preset-bar";
+import { toast } from "sonner";
+import { friendly } from "@/lib/errors";
 import { describeEntry, shortEntry } from "@/lib/keymap";
 import type { Run } from "@/lib/run";
 
@@ -19,6 +22,8 @@ type Kind = "key" | "modifier" | "macro";
 export function KeysPage({ board, catalog, busy, run }: { board: Board; catalog: Catalog; busy: boolean; run: Run }) {
   const [layer, setLayer] = useState(0);
   const [selected, setSelected] = useState<Set<number>>(new Set());
+  const [presets, setPresets] = useState<KeymapMacroPreset[]>([]);
+  useEffect(() => { api.presetsGet().then((p) => setPresets(p.keymap)).catch(() => {}); }, []);
   const entries = board.keymap[layer];
   const factory = board.factory_keymap[layer];
   const changed = (i: number) => !sameEntry(entries[i], factory[i]);
@@ -109,6 +114,30 @@ export function KeysPage({ board, catalog, busy, run }: { board: Board; catalog:
           <CardContent className="text-muted-foreground pt-6 text-sm">{tx("Select a key to change what it does.")}</CardContent>
         </Card>
       )}
+
+      <Card>
+        <CardContent className="pt-6">
+          <PresetBar
+            title={tx("My keymap & macro presets")}
+            saves="the current Base + Fn keymap layers and all stored macros from your keyboard"
+            items={presets.map((p) => ({ name: p.name, swatch: [] }))}
+            onLoad={(name) => run(`Apply keymap preset ${name}`, () => api.keymapPresetApply(name))}
+            onSave={async (name) => {
+              try {
+                setPresets((await api.keymapPresetSave(name)).keymap);
+                toast.success(`${tx("Saved “")}${name.trim()}”`);
+                return true;
+              } catch (e) {
+                toast.error(tx("Can't save the preset"), { description: friendly(e) });
+                return false;
+              }
+            }}
+            onDelete={async (name) => {
+              setPresets((await api.presetDelete("keymap", name)).keymap);
+            }}
+          />
+        </CardContent>
+      </Card>
 
       {changedKeys.length > 0 && (
         <Card>

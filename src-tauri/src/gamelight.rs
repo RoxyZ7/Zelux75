@@ -142,7 +142,7 @@ const NUMBER_ROW: [&str; 10] = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"
 const F_ROW: [&str; 12] = ["f1", "f2", "f3", "f4", "f5", "f6", "f7", "f8", "f9", "f10", "f11", "f12"];
 
 /// Matrix indexes of keys by name, in that order.
-fn keys(names: impl IntoIterator<Item = &'static str>) -> Vec<u8> {
+pub(crate) fn keys(names: impl IntoIterator<Item = &'static str>) -> Vec<u8> {
     names.into_iter().filter_map(|n| crate::keymap::KEYS.iter().find(|k| k.name == n).map(|k| k.index)).collect()
 }
 
@@ -325,12 +325,12 @@ fn resource_color(kind: &str) -> Rgb {
     }
 }
 
-fn mix(a: Rgb, b: Rgb, f: f32) -> Rgb {
+pub(crate) fn mix(a: Rgb, b: Rgb, f: f32) -> Rgb {
     let f = f.clamp(0.0, 1.0);
     [0, 1, 2].map(|i| (a[i] as f32 + (b[i] as f32 - a[i] as f32) * f).round() as u8)
 }
 
-fn ratio(a: f32, b: f32) -> f32 {
+pub(crate) fn ratio(a: f32, b: f32) -> f32 {
     if b > 0.0 {
         (a / b).clamp(0.0, 1.0)
     } else {
@@ -368,7 +368,7 @@ pub fn activate(setup: &Setup, ev: &GameEvent, now: f32) -> Option<Active> {
 }
 
 /// Paint `bar` over `colors` with `fraction` of its keys lit, the boundary key blended.
-fn paint_bar(colors: &mut HashMap<u8, Rgb>, keys: &[u8], reverse: bool, fraction: f32, full: Rgb, empty: Rgb) {
+pub(crate) fn paint_bar(colors: &mut HashMap<u8, Rgb>, keys: &[u8], reverse: bool, fraction: f32, full: Rgb, empty: Rgb) {
     let n = keys.len() as f32;
     let ordered: Vec<u8> = if reverse { keys.iter().rev().copied().collect() } else { keys.to_vec() };
     for (i, k) in ordered.into_iter().enumerate() {
@@ -422,18 +422,27 @@ pub fn render(
     if let Some(a) = active.last() {
         let len = a.effect.ms.max(1) as f32 / 1000.0;
         let p = ((now - a.start) / len).fract().clamp(0.0, 1.0);
-        for l in leds {
-            let strength = match a.effect.style {
-                Style::Flash => 1.0 - p,
-                Style::Pulse => (std::f32::consts::PI * p).sin(),
-                Style::Wave => (1.0 - (l.x - (p * 1.4 - 0.2)).abs() / 0.2).max(0.0),
-            };
-            if let Some(c) = colors.get_mut(&l.index) {
-                *c = mix(*c, a.color, strength);
-            }
-        }
+        apply_style_overlay(&mut colors, leds, a.effect.style, a.color, p);
     }
 
+    group_colors(colors)
+}
+
+pub(crate) fn apply_style_overlay(colors: &mut HashMap<u8, Rgb>, leds: &[Led], style: Style, color: Rgb, p: f32) {
+    let p = p.clamp(0.0, 1.0);
+    for l in leds {
+        let strength = match style {
+            Style::Flash => 1.0 - p,
+            Style::Pulse => (std::f32::consts::PI * p).sin(),
+            Style::Wave => (1.0 - (l.x - (p * 1.4 - 0.2)).abs() / 0.2).max(0.0),
+        };
+        if let Some(c) = colors.get_mut(&l.index) {
+            *c = mix(*c, color, strength);
+        }
+    }
+}
+
+pub(crate) fn group_colors(colors: HashMap<u8, Rgb>) -> Vec<(Rgb, Vec<u8>)> {
     let mut groups: BTreeMap<Rgb, Vec<u8>> = BTreeMap::new();
     for (k, c) in colors {
         if c != [0, 0, 0] {

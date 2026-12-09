@@ -15,6 +15,7 @@ pub mod macros;
 pub mod match_watch;
 pub mod protocol;
 pub mod s75;
+pub mod valve_gsi;
 #[cfg(windows)]
 pub mod win;
 
@@ -35,7 +36,7 @@ struct EffectView {
 }
 
 #[derive(Serialize)]
-struct DeviceSettings {
+pub(crate) struct DeviceSettings {
     side_mode: u8,
     knob_mode: u8,
     os_mode: u8,
@@ -44,7 +45,7 @@ struct DeviceSettings {
 }
 
 #[derive(Serialize)]
-struct MacroView {
+pub(crate) struct MacroView {
     name: String,
     events: Vec<String>,
     event_count: usize,
@@ -53,7 +54,7 @@ struct MacroView {
 /// What a command read or changed. Every field is optional so a write can send back just
 /// the tables it touched; the UI merges it into what it has.
 #[derive(Serialize, Default)]
-struct Snapshot {
+pub(crate) struct Snapshot {
     mode: Option<device::Mode>,
     battery: Option<Option<u8>>,
     active_effect: Option<u8>,
@@ -66,7 +67,7 @@ struct Snapshot {
     macros: Option<Vec<MacroView>>,
 }
 
-fn entries(raw: &[u8]) -> Vec<Entry> {
+pub(crate) fn entries(raw: &[u8]) -> Vec<Entry> {
     raw.chunks_exact(4).map(|c| c.try_into().unwrap()).collect()
 }
 
@@ -98,7 +99,7 @@ fn lighting(snap: &mut Snapshot, led: &p::LedConfig, palette: &[u8]) {
     snap.device = Some(device_settings(led));
 }
 
-fn macros_view(store: &[u8]) -> Vec<MacroView> {
+pub(crate) fn macros_view(store: &[u8]) -> Vec<MacroView> {
     macros::parse_store(store)
         .into_iter()
         .map(|m| MacroView {
@@ -165,6 +166,24 @@ pub(crate) struct AppState {
     #[cfg(windows)]
     pub(crate) league_status: Mutex<Option<String>>,
     #[cfg(windows)]
+    pub(crate) cs2: Mutex<Option<valve_gsi::run::Handle>>,
+    #[cfg(windows)]
+    pub(crate) cs2_resume: Mutex<Option<app::Resume>>,
+    #[cfg(windows)]
+    pub(crate) cs2_live: std::sync::atomic::AtomicBool,
+    #[cfg(windows)]
+    pub(crate) cs2_status: Mutex<Option<String>>,
+    #[cfg(windows)]
+    pub(crate) dota2: Mutex<Option<valve_gsi::run::Handle>>,
+    #[cfg(windows)]
+    pub(crate) dota2_resume: Mutex<Option<app::Resume>>,
+    #[cfg(windows)]
+    pub(crate) dota2_live: std::sync::atomic::AtomicBool,
+    #[cfg(windows)]
+    pub(crate) dota2_status: Mutex<Option<String>>,
+    #[cfg(windows)]
+    pub(crate) app_profile_active: Mutex<Option<app::AppProfileActive>>,
+    #[cfg(windows)]
     pub(crate) discord: Mutex<Option<discord::run::Handle>>,
     /// The Audio page's preview: listening and drawing, nothing sent to the keyboard.
     #[cfg(windows)]
@@ -190,7 +209,7 @@ fn open_keyboard() -> Result<Keyboard> {
 
 /// Run `f` with the open keyboard on a worker thread. On an error the keyboard is closed,
 /// so the next command opens it again (it may have been unplugged or switched over).
-async fn with_kb<T, F>(state: tauri::State<'_, AppState>, f: F) -> std::result::Result<T, String>
+pub(crate) async fn with_kb<T, F>(state: tauri::State<'_, AppState>, f: F) -> std::result::Result<T, String>
 where
     T: Send + 'static,
     F: FnOnce(&mut Keyboard) -> Result<T> + Send + 'static,
@@ -870,9 +889,20 @@ pub fn run() {
             catalog, status, read_all, read_battery, set_effect, reset_palette, calibration_test, set_custom, set_device, set_keys,
             reset_keys, save_macro, delete_macro, backup, restore, audio_start, audio_update, audio_stop,
             audio_running, audio_devices, app::anim_get, app::anim_start, app::anim_update, app::anim_stop,
-            app::app_settings_get, app::app_settings_set, app::calibration_get, app::calibration_set, app::studio_save, app::studio_list, app::studio_play, app::studio_import_folder, app::studio_import_klx, app::scripts_list, app::script_save, app::script_play, app::app_profiles_get, app::app_profiles_set, app::presets_get, app::anim_preset_save,
-            app::perkey_preset_save, app::audio_preset_save, app::preset_delete, app::league_get, app::league_set,
-            app::league_preset_save, app::anim_image_import, app::discord_get, app::discord_set,
+            app::app_settings_get, app::app_settings_set, app::calibration_get, app::calibration_set,
+            app::studio_save, app::studio_list, app::studio_load, app::studio_delete, app::studio_export_klx,
+            app::studio_boot_frame, app::studio_play, app::studio_import_folder, app::studio_import_klx,
+            app::scripts_list, app::script_save, app::script_play,
+            app::app_profiles_get, app::app_profiles_set, app::app_profiles_state_get, app::app_profiles_state_set,
+            app::list_running_processes,
+            app::presets_get, app::anim_preset_save, app::perkey_preset_save, app::audio_preset_save,
+            app::keymap_preset_save, app::keymap_preset_apply, app::preset_delete,
+            app::presets_export_bundle, app::presets_inspect_bundle, app::presets_import_bundle,
+            app::league_get, app::league_set, app::league_preset_save,
+            app::cs2_get, app::cs2_set, app::cs2_preset_save,
+            app::dota2_get, app::dota2_set, app::dota2_preset_save,
+            app::valve_cfg_status, app::valve_cfg_install, app::valve_cfg_text,
+            app::anim_image_import, app::discord_get, app::discord_set,
             app::discord_reconnect, app::playing, app::stop_playing,
             app::anim_preview, audio_preview,
             s75::app::s75_get, s75::app::s75_set_lighting, s75::app::s75_set_bar, s75::app::s75_set_settings,

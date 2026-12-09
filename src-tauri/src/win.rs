@@ -27,11 +27,17 @@ use windows_sys::Win32::Storage::FileSystem::{
 use windows_sys::Win32::System::Diagnostics::ToolHelp::{
     CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W, TH32CS_SNAPPROCESS,
 };
-use windows_sys::Win32::System::Threading::{CreateEventW, ResetEvent, WaitForSingleObject};
+use windows_sys::Win32::System::Threading::{
+    CreateEventW, OpenProcess, QueryFullProcessImageNameW, ResetEvent, WaitForSingleObject,
+    PROCESS_QUERY_LIMITED_INFORMATION,
+};
 use windows_sys::Win32::System::IO::{CancelIoEx, GetOverlappedResult, OVERLAPPED};
 use windows_sys::Win32::System::Registry::{RegCloseKey, RegDeleteValueW, RegOpenKeyExW, HKEY, HKEY_CURRENT_USER, KEY_SET_VALUE};
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, GetKeyboardLayout};
-use windows_sys::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowThreadProcessId};
+use windows_sys::Win32::UI::WindowsAndMessaging::{
+    EnumWindows, GetForegroundWindow, GetWindowTextLengthW, GetWindowTextW, GetWindowThreadProcessId,
+    IsWindowVisible,
+};
 
 const VENDOR_WIRELESS: u16 = 0x3554;
 const PID_DONGLE: u16 = 0xFA09;
@@ -528,6 +534,101 @@ fn process_running(exe: &str) -> bool {
         CloseHandle(snap);
         found
     }
+}
+
+/// A visible top-level desktop window and its executable name, for App Profiles picking.
+#[derive(Debug, Clone, Serialize)]
+pub struct RunningApp {
+    pub process: String,
+    pub title: String,
+}
+
+fn is_ignored_system_process(exe: &str) -> bool {
+    let lower = exe.to_ascii_lowercase();
+    matches!(
+        lower.as_str(),
+        "applicationframehost.exe"
+            | "textinputhost.exe"
+            | "shellexperiencehost.exe"
+            | "searchhost.exe"
+            | "startmenuexperiencehost.exe"
+            | "lockapp.exe"
+            | "systemsettings.exe"
+            | "zelux75.exe"
+            | "lumen75.exe"
+            | "explorer.exe"
+            | "taskmgr.exe"
+    )
+}
+
+fn exe_name_for_pid(pid: u32) -> Option<String> {
+    if pid == 0 {
+        return None;
+    }
+    unsafe {
+        let handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
+        if handle.is_null() {
+            return None;
+        }
+        let mut buf = vec![0u16; 1024];
+        let mut len = buf.len() as u32;
+        let ok = QueryFullProcessImageNameW(handle, 0, buf.as_mut_ptr(), &mut len);
+        CloseHandle(handle);
+        if ok == 0 {
+            return None;
+        }
+        String::from_utf16_lossy(&buf[..len as usize])
+            .rsplit(['\\', '/'])
+            .next()
+            .map(|s| s.to_string())
+    }
+}
+
+/// Visible open desktop apps (filtered and deduplicated by process name).
+pub fn list_running_processes() -> Vec<RunningApp> {
+    use std::collections::BTreeMap;
+    use windows_sys::Win32::Foundation::{HWND, LPARAM};
+
+    unsafe extern "system" fn callback(hwnd: HWND, lparam: LPARAM) -> i32 {
+        unsafe {
+            if IsWindowVisible(hwnd) == 0 {
+                return 1;
+            }
+            let title_len = GetWindowTextLengthW(hwnd);
+            if title_len <= 0 {
+                return 1;
+            }
+            let mut title_buf = vec![0u16; (title_len as usize) + 1];
+            let got = GetWindowTextW(hwnd, title_buf.as_mut_ptr(), title_buf.len() as i32);
+            if got <= 0 {
+                return 1;
+            }
+            let title = String::from_utf16_lossy(&title_buf[..got as usize]).trim().to_string();
+            if title.is_empty() {
+                return 1;
+            }
+            let mut pid = 0u32;
+            GetWindowThreadProcessId(hwnd, &mut pid);
+            let Some(process) = exe_name_for_pid(pid) else {
+                return 1;
+            };
+            if is_ignored_system_process(&process) {
+                return 1;
+            }
+            let map = &mut *(lparam as *mut BTreeMap<String, RunningApp>);
+            map.entry(process.to_ascii_lowercase())
+                .or_insert_with(|| RunningApp { process, title });
+            1
+        }
+    }
+
+    let mut found: BTreeMap<String, RunningApp> = BTreeMap::new();
+    unsafe {
+        EnumWindows(Some(callback), (&mut found as *mut BTreeMap<String, RunningApp>) as LPARAM);
+    }
+    let mut apps: Vec<RunningApp> = found.into_values().collect();
+    apps.sort_by_key(|a| a.title.to_ascii_lowercase());
+    apps
 }
 
 /// Remove a Start with Windows entry (HKCU Run) by name. True if there was one.

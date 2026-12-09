@@ -1,6 +1,6 @@
 import { tx } from "@/lib/locale";
 import { useState, type ReactNode } from "react";
-import { Bookmark, Save, X } from "lucide-react";
+import { Bookmark, Download, Save, Upload, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -26,15 +26,17 @@ interface Props {
   onLoad: (name: string) => void;
   onSave: (name: string) => Promise<boolean>;
   onDelete: (name: string) => Promise<void>;
+  onExport?: () => void;
+  onImport?: () => void;
 }
 
 /** Your own saved presets: click to load, save the current one under a name, delete. */
-export function PresetBar({ title, items, saves, onLoad, onSave, onDelete }: Props) {
+export function PresetBar({ title, items, saves, onLoad, onSave, onDelete, onExport, onImport }: Props) {
   const [saving, setSaving] = useState(false);
   const [name, setName] = useState("");
   const [deleting, setDeleting] = useState<string | null>(null);
-  const exists = items.some((p) => p.name.toLowerCase() === name.trim().toLowerCase());
 
+  const exists = items.some((p) => p.name.toLowerCase() === name.trim().toLowerCase());
   const save = async () => {
     if (await onSave(name)) {
       setSaving(false);
@@ -44,16 +46,17 @@ export function PresetBar({ title, items, saves, onLoad, onSave, onDelete }: Pro
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <span className="text-muted-foreground flex items-center gap-1 text-sm">
-        <Bookmark className="size-3.5" /> {title}{tx(":")} </span>
-      {items.length === 0 && <span className="text-muted-foreground text-sm italic">{tx("none yet")}</span>}
+      <span className="text-muted-foreground mr-1 flex items-center gap-1.5 text-sm">
+        <Bookmark className="size-3.5" /> {title}
+      </span>
+      {items.length === 0 && <span className="text-muted-foreground text-xs">{tx("none yet")}</span>}
       {items.map((p) => (
         <div key={p.name} className="group relative">
-          <Button size="sm" variant="secondary" className={p.thumb ? "h-auto gap-2 py-1.5 pr-3" : "gap-2 pr-3"} onClick={() => onLoad(p.name)}>
+          <Button size="sm" variant="secondary" className="pr-3" onClick={() => onLoad(p.name)}>
             {p.thumb ?? (
-              <span className="flex">
-                {p.swatch.slice(0, 5).map((c, i) => (
-                  <span key={i} className="-ml-1 size-3 rounded-full border border-black/40 first:ml-0" style={{ background: c }} />
+              <span className="flex -space-x-1" aria-hidden>
+                {p.swatch.map((c, i) => (
+                  <span key={i} className="border-background size-3 rounded-full border" style={{ background: c }} />
                 ))}
               </span>
             )}
@@ -70,6 +73,16 @@ export function PresetBar({ title, items, saves, onLoad, onSave, onDelete }: Pro
       ))}
       <Button size="sm" variant="outline" onClick={() => setSaving(true)}>
         <Save /> {tx("Save as preset…")} </Button>
+      {onExport && (
+        <Button size="icon-sm" variant="ghost" aria-label={tx("Export")} title={tx("Export")} onClick={onExport}>
+          <Download />
+        </Button>
+      )}
+      {onImport && (
+        <Button size="icon-sm" variant="ghost" aria-label={tx("Import")} title={tx("Import")} onClick={onImport}>
+          <Upload />
+        </Button>
+      )}
 
       <Dialog open={saving} onOpenChange={setSaving}>
         <DialogContent className="sm:max-w-md">

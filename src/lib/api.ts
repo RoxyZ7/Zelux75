@@ -285,15 +285,56 @@ export interface LeagueState {
   status: string | null;
 }
 
+export type Cs2Value = "health" | "armor" | "ammo" | "money" | "bomb";
+export type Cs2EventKind = "kill" | "headshot" | "death" | "bomb_planted" | "bomb_defused" | "bomb_exploded" | "round_win" | "round_lose";
+export interface Cs2Bar { value: Cs2Value; keys: number[]; full: Rgb; empty: Rgb; reverse: boolean; max: number }
+export interface Cs2Effect { event: Cs2EventKind; on: boolean; style: EffectStyle; color: Rgb; ms: number }
+export interface Cs2Setup {
+  port: number;
+  background: LeagueBackground;
+  bars: Cs2Bar[];
+  dead: LeagueDead;
+  flash_overlay: boolean;
+  smoke_overlay: boolean;
+  bomb_pulse: boolean;
+  events: Cs2Effect[];
+}
+export interface Dota2ValueType { }
+export type Dota2Value = "health" | "mana" | "gold" | "level" | "respawn";
+export type Dota2EventKind = "kill" | "death" | "roshan" | "aegis" | "buyback" | "win" | "lose";
+export interface Dota2Bar { value: Dota2Value; keys: number[]; full: Rgb; empty: Rgb; reverse: boolean; max: number }
+export interface Dota2Effect { event: Dota2EventKind; on: boolean; style: EffectStyle; color: Rgb; ms: number }
+export interface Dota2Setup {
+  port: number;
+  background: LeagueBackground;
+  bars: Dota2Bar[];
+  dead: LeagueDead;
+  events: Dota2Effect[];
+}
+export interface ValveCfgStatus { installed: boolean; cfg_path: string | null; game_dir: string | null; port: number }
+export interface Cs2State { on: boolean; setup: Cs2Setup; live: boolean; status: string | null; cfg: ValveCfgStatus }
+export interface Dota2State { on: boolean; setup: Dota2Setup; live: boolean; status: string | null; cfg: ValveCfgStatus }
+
+export interface KeymapMacroPreset {
+  name: string;
+  keymap: Entry[][];
+  macro_store: number[];
+}
+
 export interface Presets {
   animations: { name: string; settings: AnimSettings; swatch: Rgb[] }[];
   perkey: { name: string; colors: Rgb[] }[];
   audio: { name: string; settings: AudioSettings }[];
+  keymap: KeymapMacroPreset[];
   league: { name: string; setup: LeagueSetup }[];
+  cs2: { name: string; setup: Cs2Setup }[];
+  dota2: { name: string; setup: Dota2Setup }[];
   /** Ready-made animations that come with the app. */
   animations_ready: { name: string; settings: AnimSettings; swatch: Rgb[] }[];
   /** Ready-made League setups that come with the app. */
   league_ready: { name: string; setup: LeagueSetup }[];
+  cs2_ready: { name: string; setup: Cs2Setup }[];
+  dota2_ready: { name: string; setup: Dota2Setup }[];
 }
 
 export type DiscordIndicator = "in_voice" | "others_speaking" | "speaking" | "muted" | "deafened";
@@ -332,7 +373,7 @@ export interface DiscordChange {
 
 /** The stream lighting the keyboard; `kind` is also the page it belongs to. */
 export interface Playing {
-  kind: "league" | "animation" | "audio";
+  kind: "league" | "cs2" | "dota2" | "animation" | "audio";
   label: string;
 }
 
@@ -369,7 +410,50 @@ export interface S75Settings {
 export interface ColorCalibration { red: number; green: number; blue: number }
 export interface StudioLayer { name: string; visible: boolean; opacity: number; blend: "normal" | "add" | "screen" | "multiply" | "max"; mask: boolean[]; content: { type: "static"; color: Rgb } | { type: "frames"; frames: AnimFrame[] } }
 export interface StudioComposition { version: number; name: string; layers: StudioLayer[] }
-export interface AppProfile { process: string; composition: string; enabled: boolean }
+export interface StudioBootFrame { colors: Rgb[]; frame_count: number }
+export type AppLightingAction =
+  | { kind: "none" }
+  | { kind: "studio"; name: string }
+  | { kind: "perkey"; name: string }
+  | { kind: "animation"; name: string }
+  | { kind: "effect"; hw: number };
+export type AppProfileFallback = "restore" | "keep";
+export interface AppProfile {
+  process: string;
+  composition: string;
+  enabled: boolean;
+  lighting?: AppLightingAction;
+  keymap_preset?: string | null;
+}
+export interface AppProfileActive { process: string; lighting: AppLightingAction; keymap_preset: string | null }
+export interface AppProfilesState {
+  on: boolean;
+  fallback: AppProfileFallback;
+  profiles: AppProfile[];
+  active: AppProfileActive | null;
+}
+export interface RunningApp { process: string; title: string }
+export type PresetCategory = "lighting" | "keymap" | "studio";
+export type BundleConflict = "keep" | "replace";
+export interface BundleCounts {
+  lighting: number;
+  perkey: number;
+  animations: number;
+  audio: number;
+  league: number;
+  cs2: number;
+  dota2: number;
+  keymap: number;
+  studio: number;
+}
+export interface BundleInspect { counts: BundleCounts; conflicts: BundleCounts }
+export interface BundleImportResult {
+  imported: BundleCounts;
+  presets: Presets;
+  studio: string[];
+  applied_keymap: string | null;
+  keymap_warning: string | null;
+}
 
 /** What Lumen75 last set on the S75 Pro (it can't be read back). */
 export interface S75Saved {
@@ -424,11 +508,21 @@ export const api = {
   calibrationTest: () => invoke<void>("calibration_test"),
   appProfilesGet: () => invoke<AppProfile[]>("app_profiles_get"),
   appProfilesSet: (profiles: AppProfile[]) => invoke<AppProfile[]>("app_profiles_set", { profiles }),
+  appProfilesStateGet: () => invoke<AppProfilesState>("app_profiles_state_get"),
+  appProfilesStateSet: (change: { on?: boolean; fallback?: AppProfileFallback; profiles?: AppProfile[] }) =>
+    invoke<AppProfilesState>("app_profiles_state_set", change),
+  listRunningProcesses: () => invoke<RunningApp[]>("list_running_processes"),
   scriptsList: () => invoke<string[]>("scripts_list"),
   scriptSave: (name: string, source: string) => invoke<void>("script_save", { name, source }),
   scriptPlay: (name: string) => invoke<void>("script_play", { name }),
   studioList: () => invoke<string[]>("studio_list"),
+  studioLoad: (name: string) => invoke<StudioComposition>("studio_load", { name }),
+  studioDelete: (name: string) => invoke<string[]>("studio_delete", { name }),
   studioSave: (composition: StudioComposition) => invoke<void>("studio_save", { composition }),
+  studioExportKlx: (path: string, opts: { name?: string; composition?: StudioComposition }) =>
+    invoke<void>("studio_export_klx", { path, ...opts }),
+  studioBootFrame: (opts: { name?: string; composition?: StudioComposition }) =>
+    invoke<StudioBootFrame>("studio_boot_frame", opts),
   studioPlay: (name: string) => invoke<void>("studio_play", { name }),
   studioImportFolder: (path: string, name: string) => invoke<StudioComposition>("studio_import_folder", { path, name }),
   studioImportKlx: (path: string) => invoke<StudioComposition>("studio_import_klx", { path }),
@@ -455,10 +549,27 @@ export const api = {
   animPresetSave: (name: string, settings: AnimSettings, swatch: Rgb[]) => invoke<Presets>("anim_preset_save", { name, settings, swatch }),
   perkeyPresetSave: (name: string, colors: Rgb[]) => invoke<Presets>("perkey_preset_save", { name, colors }),
   audioPresetSave: (name: string, settings: AudioSettings) => invoke<Presets>("audio_preset_save", { name, settings }),
-  presetDelete: (kind: "animation" | "perkey" | "audio" | "league", name: string) => invoke<Presets>("preset_delete", { kind, name }),
+  keymapPresetSave: (name: string) => invoke<Presets>("keymap_preset_save", { name }),
+  keymapPresetApply: (name: string) => invoke<Snapshot>("keymap_preset_apply", { name }),
+  presetDelete: (kind: "animation" | "perkey" | "audio" | "keymap" | "league" | "cs2" | "dota2", name: string) =>
+    invoke<Presets>("preset_delete", { kind, name }),
+  presetsExportBundle: (path: string, categories: PresetCategory[]) =>
+    invoke<BundleCounts>("presets_export_bundle", { path, categories }),
+  presetsInspectBundle: (path: string) => invoke<BundleInspect>("presets_inspect_bundle", { path }),
+  presetsImportBundle: (path: string, categories: PresetCategory[], conflict: BundleConflict) =>
+    invoke<BundleImportResult>("presets_import_bundle", { path, categories, conflict }),
   leagueGet: () => invoke<LeagueState>("league_get"),
   leagueSet: (change: { on?: boolean; setup?: LeagueSetup }) => invoke<LeagueState>("league_set", change),
   leaguePresetSave: (name: string, setup: LeagueSetup) => invoke<Presets>("league_preset_save", { name, setup }),
+  cs2Get: () => invoke<Cs2State>("cs2_get"),
+  cs2Set: (change: { on?: boolean; setup?: Cs2Setup }) => invoke<Cs2State>("cs2_set", change),
+  cs2PresetSave: (name: string, setup: Cs2Setup) => invoke<Presets>("cs2_preset_save", { name, setup }),
+  dota2Get: () => invoke<Dota2State>("dota2_get"),
+  dota2Set: (change: { on?: boolean; setup?: Dota2Setup }) => invoke<Dota2State>("dota2_set", change),
+  dota2PresetSave: (name: string, setup: Dota2Setup) => invoke<Presets>("dota2_preset_save", { name, setup }),
+  valveCfgStatus: (game: "cs2" | "dota2") => invoke<ValveCfgStatus>("valve_cfg_status", { game }),
+  valveCfgInstall: (game: "cs2" | "dota2", customDir?: string) => invoke<ValveCfgStatus>("valve_cfg_install", { game, customDir }),
+  valveCfgText: (game: "cs2" | "dota2") => invoke<string>("valve_cfg_text", { game }),
   animGet: () => invoke<AnimState>("anim_get"),
   animPreview: (settings: AnimSettings, kinds: AnimKind[], t: number) =>
     invoke<[number, Rgb][][]>("anim_preview", { settings, kinds, t }),

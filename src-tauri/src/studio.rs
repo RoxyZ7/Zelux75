@@ -127,3 +127,65 @@ impl Composition {
 pub fn settings(comp: &Composition) -> Result<anim::Settings, String> {
     Ok(anim::Settings { kind: anim::Kind::Custom, frames: comp.frames()?, ..anim::Settings::default() })
 }
+
+#[derive(Debug, Clone, Serialize)]
+pub struct BootFrame {
+    pub colors: Vec<Rgb>,
+    pub frame_count: usize,
+}
+
+/// Composite a composition and return its first frame (t = 0) along with total frame count
+/// for writing as static boot lighting in keyboard flash memory.
+pub fn boot_frame(comp: &Composition) -> Result<BootFrame, String> {
+    let frames = comp.frames()?;
+    let frame_count = frames.len();
+    let colors = frames
+        .into_iter()
+        .next()
+        .map(|f| f.colors)
+        .unwrap_or_else(|| vec![[0, 0, 0]; KEY_COUNT]);
+    Ok(BootFrame { colors, frame_count })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn boot_frame_takes_first_frame_and_applies_masks_and_blending() {
+        let mut mask = vec![false; KEY_COUNT];
+        mask[5] = true;
+        let comp = Composition {
+            version: 1,
+            name: "test".into(),
+            layers: vec![
+                Layer {
+                    name: "base".into(),
+                    visible: true,
+                    opacity: 1.0,
+                    blend: Blend::Normal,
+                    mask: Vec::new(),
+                    content: LayerContent::Frames {
+                        frames: vec![
+                            anim::Frame { colors: vec![[10, 20, 30]; KEY_COUNT], hold_ms: 50, fade_ms: 0 },
+                            anim::Frame { colors: vec![[200, 200, 200]; KEY_COUNT], hold_ms: 50, fade_ms: 0 },
+                        ],
+                    },
+                },
+                Layer {
+                    name: "accent".into(),
+                    visible: true,
+                    opacity: 1.0,
+                    blend: Blend::Add,
+                    mask,
+                    content: LayerContent::Static { color: [100, 50, 25] },
+                },
+            ],
+        };
+        let boot = boot_frame(&comp).unwrap();
+        assert_eq!(boot.frame_count, 2);
+        assert_eq!(boot.colors.len(), KEY_COUNT);
+        assert_eq!(boot.colors[0], [10, 20, 30]);
+        assert_eq!(boot.colors[5], [110, 70, 55]);
+    }
+}

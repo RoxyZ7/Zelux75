@@ -1,5 +1,8 @@
 import { tx } from "@/lib/locale";
-import { open } from "@tauri-apps/plugin-dialog";
+import { open, save } from "@tauri-apps/plugin-dialog";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { HardDriveDownload, PackageOpen, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
 import { Download, Upload, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -10,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Separator } from "@/components/ui/separator";
 import { useEffect, useState } from "react";
-import { api, AppSettings, Board, Catalog, ColorCalibration } from "@/lib/api";
+import { api, AppSettings, Board, BundleConflict, BundleInspect, Catalog, ColorCalibration, PresetCategory } from "@/lib/api";
 import type { Run } from "@/lib/run";
 import { friendly } from "@/lib/errors";
 import { Language, tr } from "@/lib/locale";
@@ -161,6 +164,7 @@ export function DevicePage(props: {
       <div className="grid content-start gap-4">
       <AppCard language={language} onLanguageChange={onLanguageChange} onAutoUpdateChange={onAutoUpdateChange} />
       <CalibrationCard language={language} />
+      <PresetsBundleCard language={language} busy={busy} setBusy={setBusy} reload={reload} />
       <Card className="self-start">
         <CardHeader>
           <CardTitle>{tr("Backup", language)}</CardTitle>
@@ -275,6 +279,223 @@ function AppCard({ language, onLanguageChange, onAutoUpdateChange }: { language:
         </Setting>
       </CardContent>
     </Card>
+  );
+}
+
+function PresetsBundleCard({
+  language,
+  busy,
+  setBusy,
+  reload,
+}: {
+  language: Language;
+  busy: boolean;
+  setBusy: (b: boolean) => void;
+  reload: () => Promise<void>;
+}) {
+  const t = (s: string) => tr(s, language);
+  const [exportCats, setExportCats] = useState<Record<PresetCategory, boolean>>({
+    lighting: true,
+    keymap: true,
+    studio: true,
+  });
+  const [inspecting, setInspecting] = useState<{ path: string; info: BundleInspect } | null>(null);
+  const [importCats, setImportCats] = useState<Record<PresetCategory, boolean>>({
+    lighting: true,
+    keymap: true,
+    studio: true,
+  });
+  const [conflict, setConflict] = useState<BundleConflict>("keep");
+
+  const pickedList = (map: Record<PresetCategory, boolean>): PresetCategory[] =>
+    (["lighting", "keymap", "studio"] as PresetCategory[]).filter((k) => map[k]);
+
+  const exportBundle = async () => {
+    const categories = pickedList(exportCats);
+    if (categories.length === 0) {
+      toast.error(t("Select at least one category"));
+      return;
+    }
+    const file = await save({
+      defaultPath: "zelux75-presets.zeluxpreset",
+      filters: [{ name: "Zelux75 Presets", extensions: ["zeluxpreset"] }],
+    });
+    if (typeof file !== "string") return;
+    setBusy(true);
+    try {
+      const counts = await api.presetsExportBundle(file, categories);
+      const total = counts.lighting + counts.keymap + counts.studio;
+      toast.success(`${t("Presets exported")} (${total})`, { description: file });
+    } catch (e) {
+      toast.error(t("Preset export"), { description: friendly(e) });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const openImportBundle = async () => {
+    const file = await open({
+      multiple: false,
+      title: t("Import presets"),
+      filters: [{ name: "Zelux75 Presets", extensions: ["zeluxpreset"] }],
+    });
+    if (typeof file !== "string") return;
+    setBusy(true);
+    try {
+      const info = await api.presetsInspectBundle(file);
+      setImportCats({
+        lighting: info.counts.lighting > 0,
+        keymap: info.counts.keymap > 0,
+        studio: info.counts.studio > 0,
+      });
+      setConflict("keep");
+      setInspecting({ path: file, info });
+    } catch (e) {
+      toast.error(t("Preset import"), { description: friendly(e) });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const confirmImport = async () => {
+    if (!inspecting) return;
+    const categories = pickedList(importCats);
+    if (categories.length === 0) {
+      toast.error(t("Select at least one category"));
+      return;
+    }
+    const path = inspecting.path;
+    setInspecting(null);
+    setBusy(true);
+    try {
+      const res = await api.presetsImportBundle(path, categories, conflict);
+      const total = res.imported.lighting + res.imported.keymap + res.imported.studio;
+      toast.success(`${t("Presets imported")} (${total})`, {
+        description: res.applied_keymap ? `${t("Keymap preset applied")}: ${res.applied_keymap}` : undefined,
+      });
+      if (res.keymap_warning) {
+        toast.warning(t("Keys & macros"), { description: res.keymap_warning });
+      }
+      if (res.applied_keymap) {
+        await reload();
+      }
+    } catch (e) {
+      toast.error(t("Preset import"), { description: friendly(e) });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const categoriesMeta: { id: PresetCategory; label: string }[] = [
+    { id: "lighting", label: t("Lighting & colours") },
+    { id: "keymap", label: t("Keys & macros") },
+    { id: "studio", label: t("Studio (.klx)") },
+  ];
+
+  return (
+    <>
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <PackageOpen className="size-4" />
+            {t("Preset import & export")}
+          </CardTitle>
+          <CardDescription>{t("Share or move presets by category as a single file (.zeluxpreset).")}</CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-4">
+          <div className="grid gap-2">
+            {categoriesMeta.map((cat) => (
+              <label key={cat.id} className="flex cursor-pointer items-center gap-2.5 text-sm">
+                <input
+                  type="checkbox"
+                  className="accent-primary size-4 rounded border"
+                  checked={exportCats[cat.id]}
+                  onChange={(e) => setExportCats((prev) => ({ ...prev, [cat.id]: e.target.checked }))}
+                />
+                <span>{cat.label}</span>
+              </label>
+            ))}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="secondary" disabled={busy} onClick={() => void exportBundle()}>
+              <Download /> {t("Export selected…")}
+            </Button>
+            <Button variant="outline" disabled={busy} onClick={() => void openImportBundle()}>
+              <Upload /> {t("Import from file…")}
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Dialog open={inspecting !== null} onOpenChange={(o) => !o && setInspecting(null)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{t("Import presets")}</DialogTitle>
+            <DialogDescription>{t("Choose which categories to import from this bundle.")}</DialogDescription>
+          </DialogHeader>
+          {inspecting && (
+            <div className="grid gap-4">
+              <div className="grid gap-2">
+                {categoriesMeta.map((cat) => {
+                  const count = inspecting.info.counts[cat.id];
+                  const clash = inspecting.info.conflicts[cat.id];
+                  return (
+                    <label
+                      key={cat.id}
+                      className="flex cursor-pointer items-center justify-between gap-2 rounded-md border px-3 py-2 text-sm"
+                    >
+                      <span className="flex items-center gap-2.5">
+                        <input
+                          type="checkbox"
+                          className="accent-primary size-4 rounded border"
+                          disabled={count === 0}
+                          checked={importCats[cat.id] && count > 0}
+                          onChange={(e) => setImportCats((prev) => ({ ...prev, [cat.id]: e.target.checked }))}
+                        />
+                        <span className={count === 0 ? "text-muted-foreground" : ""}>{cat.label}</span>
+                      </span>
+                      <span className="text-muted-foreground text-xs">
+                        {count}
+                        {clash > 0 ? ` · ${clash} ${t("already exists")}` : ""}
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+
+              <div className="grid gap-1.5">
+                <Label>{t("When a name already exists")}</Label>
+                <Select value={conflict} onValueChange={(v) => setConflict(v as BundleConflict)}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="keep">{t("Keep existing (rename new)")}</SelectItem>
+                    <SelectItem value="replace">{t("Replace existing")}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {importCats.keymap && inspecting.info.counts.keymap > 0 && (
+                <Alert>
+                  <TriangleAlert />
+                  <AlertTitle>{t("Keys & macros")}</AlertTitle>
+                  <AlertDescription>{t("Keys & macros will be written to the keyboard right away.")}</AlertDescription>
+                </Alert>
+              )}
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setInspecting(null)}>
+              {t("Cancel")}
+            </Button>
+            <Button onClick={() => void confirmImport()}>
+              <HardDriveDownload /> {t("Import")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
 

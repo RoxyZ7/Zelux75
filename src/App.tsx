@@ -346,7 +346,7 @@ export default function App() {
     const missing = [...(PAGE_PARTS[shown] ?? []), "battery" as ReadPart].filter((p) => !fresh.current.has(p));
     if (missing.length) readParts(missing);
   }, [bluetooth, board, shown, s75Mode, updating, loading, readParts]);
-  const PLAYING_PAGE: Record<Playing["kind"], Page> = { animation: "animations", audio: "audio", league: "games" };
+  const PLAYING_PAGE: Record<Playing["kind"], Page> = { animation: "animations", audio: "audio", league: "games", cs2: "games", dota2: "games" };
 
   return (
     <div className="bg-background text-foreground flex h-screen flex-col overflow-hidden">
@@ -583,11 +583,11 @@ export default function App() {
             {!s75Mode && catalog && (
               <>
                 {shown === "animations" && <AnimationsPage catalog={catalog} onBoardChange={(s) => setBoard((b) => merge(b, s))} />}
-                {shown === "studio" && <StudioPage language={language} />}
+                {shown === "studio" && <StudioPage catalog={catalog} language={language} onBoardChange={(s) => setBoard((b) => merge(b, s))} studioPlaying={playing?.kind === "animation"} />}
                 {shown === "scripts" && <ScriptsPage />}
-                {shown === "apps" && <AppProfilesPage />}
+                {shown === "apps" && <AppProfilesPage catalog={catalog} />}
                 {shown === "audio" && <AudioPage catalog={catalog} />}
-                {shown === "games" && <GamesPage catalog={catalog} />}
+                {shown === "games" && <GamesPage catalog={catalog} onOpenApps={() => setPage("apps")} />}
                 {shown === "discord" && <DiscordPage catalog={catalog} />}
               </>
             )}
